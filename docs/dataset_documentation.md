@@ -6,7 +6,7 @@
 - **Dataset:** FOCUS Sample Billing Dataset
 - **File:** `focus_sample_100000_data.csv`
 - **Total Records:** 100,000
-- **Total Columns:** 45
+- **Total Columns:** 44
 - **Dataset Format:** CSV
 - **Dataset Size:** Approximately 75.3 MB
 
@@ -27,7 +27,7 @@ The dataset is heavily dominated by AWS records.
 | Metric | Value |
 |---|---:|
 | Total Records | 100,000 |
-| Total Columns | 45 |
+| Total Columns | 44 |
 | Duplicate Records | 0 |
 | Unique Cloud Providers | 4 |
 | Unique Services | 97 |
@@ -46,7 +46,7 @@ The dataset is heavily dominated by AWS records.
 | BillingPeriodStart | 0 |
 | BillingPeriodEnd | 0 |
 | RegionName | 400 |
-| ResourceId | 8,455 |
+| ResourceId | 8,444 |
 
 ## 5. Important Business Columns
 
