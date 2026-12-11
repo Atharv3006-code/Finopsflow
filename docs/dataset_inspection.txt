@@ -1,0 +1,97 @@
+FINOPSFLOW DATASET INSPECTION REPORT
+==================================================
+Total Rows: 100000
+Total Columns: 44
+Duplicate Records: 0
+
+COLUMN DATA TYPES:
+AvailabilityZone                  str
+BilledCost                    float64
+BillingAccountId                  str
+BillingAccountName                str
+BillingCurrency                   str
+BillingPeriodEnd                  str
+BillingPeriodStart                str
+ChargeCategory                    str
+ChargeClass                   float64
+ChargeDescription                 str
+ChargeFrequency                   str
+ChargePeriodEnd                   str
+ChargePeriodStart                 str
+CommitmentDiscountCategory        str
+CommitmentDiscountId              str
+CommitmentDiscountName            str
+CommitmentDiscountStatus          str
+CommitmentDiscountType            str
+ConsumedQuantity              float64
+ConsumedUnit                      str
+ContractedCost                float64
+ContractedUnitPrice           float64
+EffectiveCost                 float64
+InvoiceIssuerName                 str
+ListCost                      float64
+ListUnitPrice                 float64
+PricingCategory                   str
+PricingQuantity               float64
+PricingUnit                       str
+ProviderName                      str
+PublisherName                     str
+RegionId                          str
+RegionName                        str
+ResourceId                        str
+ResourceName                      str
+ResourceType                      str
+ServiceCategory                   str
+Id                              int64
+ServiceName                       str
+SkuId                             str
+SkuPriceId                        str
+SubAccountId                      str
+SubAccountName                    str
+Tags                              str
+
+MISSING VALUES:
+AvailabilityZone               89370
+BilledCost                         0
+BillingAccountId                   0
+BillingAccountName               685
+BillingCurrency                    4
+BillingPeriodEnd                   0
+BillingPeriodStart                 0
+ChargeCategory                     0
+ChargeClass                   100000
+ChargeDescription                  1
+ChargeFrequency                    2
+ChargePeriodEnd                    0
+ChargePeriodStart                  0
+CommitmentDiscountCategory     99757
+CommitmentDiscountId           99757
+CommitmentDiscountName         99985
+CommitmentDiscountStatus       99757
+CommitmentDiscountType         99757
+ConsumedQuantity                 291
+ConsumedUnit                     291
+ContractedCost                   683
+ContractedUnitPrice              689
+EffectiveCost                      0
+InvoiceIssuerName                  2
+ListCost                           6
+ListUnitPrice                    108
+PricingCategory                  683
+PricingQuantity                    6
+PricingUnit                        6
+ProviderName                       0
+PublisherName                     12
+RegionId                         689
+RegionName                       400
+ResourceId                      8455
+ResourceName                   95036
+ResourceType                   79858
+ServiceCategory                   27
+Id                                 0
+ServiceName                        0
+SkuId                              7
+SkuPriceId                       971
+SubAccountId                       1
+SubAccountName                     2
+Tags                           31342

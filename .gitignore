@@ -19,3 +19,6 @@ env/
 # Generated files
 *.log
 .DS_Store
+
+# Raw datasets
+data/raw/
