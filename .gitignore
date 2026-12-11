@@ -19,3 +19,10 @@ env/
 # Generated files
 *.log
 .DS_Store
+
+# Local billing dataset
+data/
+
+# Local DuckDB database
+database/*.duckdb
+database/*.wal
