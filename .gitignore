@@ -20,5 +20,9 @@ env/
 *.log
 .DS_Store
 
-# Raw datasets
-data/raw/
+# Local billing datasets and raw data
+data/
+
+# Local DuckDB database
+database/*.duckdb
+database/*.wal
