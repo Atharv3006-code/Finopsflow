@@ -5,51 +5,99 @@ from pathlib import Path
 # Locate project folders
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATA_FILE = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
+DATASET_FILE = BASE_DIR / "data" / "billing.csv"
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_FILE = DATABASE_DIR / "finopsflow.duckdb"
 
-# Check whether dataset exists
-if not DATA_FILE.exists():
-    raise FileNotFoundError(f"Dataset not found: {DATA_FILE}")
+EXPECTED_RECORDS = 100000
+EXPECTED_COLUMNS = 44
 
-# Create database directory
-DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 
-# Connect to DuckDB
-con = duckdb.connect(str(DATABASE_FILE))
+def main():
+    # Check whether dataset exists
+    if not DATASET_FILE.is_file():
+        raise FileNotFoundError(
+            f"Dataset not found: {DATASET_FILE}"
+        )
 
-try:
-    print("Loading FOCUS billing dataset...")
+    # Check whether dataset is accessible
+    if not DATASET_FILE.exists() or DATASET_FILE.stat().st_size == 0:
+        raise ValueError("Dataset is empty or inaccessible.")
 
-    # Import CSV.gz into DuckDB
-    csv_path = str(DATA_FILE).replace("\\", "/").replace("'", "''")
+    # Create database directory
+    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 
-    con.execute(f"""
-    CREATE OR REPLACE TABLE billing AS
-        SELECT *
-        FROM read_csv_auto(
-            '{csv_path}',
-            header = true,
-            nullstr = 'NULL',
-            sample_size = -1
-    )
-""")
-       
+    con = None
 
-    # Verify records
-    count = con.execute(
-        "SELECT COUNT(*) FROM billing"
-    ).fetchone()[0]
+    try:
+        print("Loading FOCUS billing dataset...")
+        print(f"Dataset: {DATASET_FILE.name}")
 
-    print("\nDataset loaded successfully!")
-    print("Total records:", count)
+        # Connect to DuckDB
+        con = duckdb.connect(str(DATABASE_FILE))
 
-    # Display database schema
-    print("\nDatabase schema:")
-    print(con.execute("DESCRIBE billing").fetchdf().to_string(index=False))
+        csv_path = str(DATASET_FILE).replace("\\", "/").replace("'", "''")
 
-finally:
-    con.close()
+        # Import CSV into DuckDB
+        con.execute(f"""
+            CREATE OR REPLACE TABLE billing AS
+            SELECT *
+            FROM read_csv_auto(
+                '{csv_path}',
+                header = true,
+                nullstr = 'NULL',
+                sample_size = -1
+            )
+        """)
 
-print("\nDuckDB database setup completed!")
+        # Validate record count
+        count = con.execute(
+            "SELECT COUNT(*) FROM billing"
+        ).fetchone()[0]
+
+        # Validate column count
+        columns = len(
+            con.execute("DESCRIBE billing").fetchall()
+        )
+
+        print("\nIngestion Results")
+        print("-------------------------")
+        print("Total records:", count)
+        print("Total columns:", columns)
+
+        if count != EXPECTED_RECORDS:
+            raise ValueError(
+                f"Record validation failed! Expected "
+                f"{EXPECTED_RECORDS}, got {count}."
+            )
+
+        if columns != EXPECTED_COLUMNS:
+            raise ValueError(
+                f"Schema validation failed! Expected "
+                f"{EXPECTED_COLUMNS} columns, got {columns}."
+            )
+
+        print("\nValidation successful!")
+        print("Record count: PASSED")
+        print("Column count: PASSED")
+
+        print("\nDatabase schema:")
+        print(
+            con.execute("DESCRIBE billing")
+            .fetchdf()
+            .to_string(index=False)
+        )
+
+        print("\nDuckDB database setup completed!")
+
+    except Exception as error:
+        print(f"\nERROR: Billing data ingestion failed: {error}")
+        raise
+
+    finally:
+        if con is not None:
+            con.close()
+
+
+if __name__ == "__main__":
+    main()
