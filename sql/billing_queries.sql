@@ -35,3 +35,18 @@ SELECT
 FROM billing
 GROUP BY UPPER(ChargeCategory)
 ORDER BY total_cost DESC;
+
+-- 6. Compare source CSV with DuckDB table
+SELECT
+    'DuckDB Table' AS data_source,
+    COUNT(*) AS total_records,
+    ROUND(SUM(BilledCost), 6) AS total_billed_cost
+FROM billing
+
+UNION ALL
+
+SELECT
+    'Source CSV' AS data_source,
+    COUNT(*) AS total_records,
+    ROUND(SUM(BilledCost), 6) AS total_billed_cost
+FROM read_csv_auto('data/billing.csv', header=true);
