@@ -35,3 +35,44 @@ SELECT
 FROM billing
 GROUP BY UPPER(ChargeCategory)
 ORDER BY total_cost DESC;
+
+--Test the 10 service-wise results
+SELECT
+    ServiceName,
+    SUM(BilledCost) AS total_expenditure
+FROM billing
+GROUP BY ServiceName
+ORDER BY total_expenditure DESC
+LIMIT 10;
+---Test the 10 subaccount results
+SELECT
+    SubAccountName,
+    SUM(BilledCost) AS total_expenditure
+FROM billing
+GROUP BY SubAccountName
+ORDER BY total_expenditure DESC
+LIMIT 10;
+----Test provider-wise expenditure
+SELECT
+    ProviderName,
+    SUM(BilledCost) AS total_expenditure
+FROM billing
+GROUP BY ProviderName
+ORDER BY total_expenditure DESC;
+---Test charge-category expenditur
+SELECT
+    ChargeCategory,
+    SUM(BilledCost) AS total_expenditure
+FROM billing
+GROUP BY ChargeCategory
+ORDER BY total_expenditure DESC;
+---: Test NULL values
+SELECT
+    COUNT(*) - COUNT(BilledCost) AS billedcost_nulls,
+    COUNT(*) - COUNT(ProviderName) AS provider_nulls,
+    COUNT(*) - COUNT(ServiceName) AS service_nulls,
+    COUNT(*) - COUNT(SubAccountName) AS subaccount_nulls,
+    COUNT(*) - COUNT(ChargeCategory) AS category_nulls,
+    COUNT(*) - COUNT(BillingCurrency) AS currency_nulls
+FROM billing;
+
