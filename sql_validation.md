@@ -237,7 +237,9 @@ SELECT
     COUNT(*) - COUNT(BillingCurrency) AS billingcurrency_nulls
 FROM billing;
 ```
-
+SELECT BillingCurrency, COUNT(*)
+FROM billing
+GROUP BY BillingCurrency;
 ### All columns with at least one NULL
 
 | Column | NULL count |
