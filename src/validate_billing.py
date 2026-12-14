@@ -46,14 +46,15 @@ def validate_billing():
     print("Duplicate Records:", duplicates)
     record_status = rows == EXPECTED_ROWS
     column_status = columns == EXPECTED_COLUMNS
-    overall_status = record_status and column_status
+    duplicate_status = duplicates == 0
+    overall_status = record_status and column_status and duplicate_status
 
     print("\n========== VALIDATION SUMMARY ==========")
     print("File Check: PASS")
     print("Record Count:", "PASS" if record_status else"FAIL")
     print("Column Count:", "PASS" if column_status else "FAIL")
     print("Missing Values:", missing.sum())
-    print("Duplicate Records:", duplicates)
+    print("Duplicate Check:", "Pass" if duplicate_status else "FAIL")
     print("Overall Validation:","PASS"if overall_status else "FAIL")
 
     print("\n========== VALIDATION COMPLETED ==========")
