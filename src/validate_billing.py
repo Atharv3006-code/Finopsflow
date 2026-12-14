@@ -2,9 +2,10 @@
 import pandas as pd
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATASET_PATH = PROJECT_ROOT / "data" / "billing.csv"
-
+df = pd.read_csv(DATASET_PATH, low_memory=False)
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATASET_PATH =BASE_DIR / "data" / "billing.csv"
+df = pd.read_csv(DATASET_PATH, low_memory=False)
 EXPECTED_ROWS = 100000
 EXPECTED_COLUMNS = 44
 
