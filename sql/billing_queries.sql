@@ -72,7 +72,7 @@ SELECT
     COUNT(*) - COUNT(ProviderName) AS provider_nulls,
     COUNT(*) - COUNT(ServiceName) AS service_nulls,
     COUNT(*) - COUNT(SubAccountName) AS subaccount_nulls,
-    COUNT(*) - COUNT(ChargeCategory) AS category_nulls,
+    COUNT(*) - COUNT(ChargeCategory) AS category_nulls
     
 FROM billing;
 
