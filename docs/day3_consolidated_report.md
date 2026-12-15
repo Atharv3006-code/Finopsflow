@@ -37,6 +37,7 @@ The data-quality validation script developed by Priyanka was executed successful
 - Missing values were identified and reported for further review.
 - No invalid numeric values were detected.
 - No invalid dates or date-range records were detected.
+Missing values are reported across multiple columns. They should be assessed according to business relevance before deciding whether to retain, replace, or exclude affected records.
 
 ## 3. Cloud Cost Analysis
 
@@ -114,7 +115,7 @@ The dataset also contains 44.406206 in expenditure associated with missing regio
 | Priyanka | Day 3 data-quality validation | Execution verified |
 | Vishnu | Day 3 SQL cost analysis – 10 queries | Execution verified |
 | Vijayasri | Day 3 contribution | Awaiting confirmation |
-| Atharv | Consolidated analysis and team integration | In progress |
+| Atharv | Consolidated analysis and team integration | Committed and pushed |
 
 ## 7. Conclusion
 
@@ -123,3 +124,5 @@ Day 3 analysis successfully covered data-quality validation and cloud billing co
 The analysis identified major cloud spending contributors, high-cost services, regional expenditure patterns, and data-quality issues requiring further attention.
 
 These findings provide a foundation for the next stage of the FinOpsFlow Cloud Cost Dashboard project.
+Day 3 integration has been pushed to the intern-atharv branch. Final team closure remains subject to confirmation of pending member contributions and review of their submissions.
+
