@@ -124,5 +124,5 @@ Day 3 analysis successfully covered data-quality validation and cloud billing co
 The analysis identified major cloud spending contributors, high-cost services, regional expenditure patterns, and data-quality issues requiring further attention.
 
 These findings provide a foundation for the next stage of the FinOpsFlow Cloud Cost Dashboard project.
-Day 3 integration has been pushed to the intern-atharv branch. Final team closure remains subject to confirmation of pending member contributions and review of their submissions.
+Day 3 integration has been pushed to the day3-cost-analysis-integration branch for review and is awaiting merge into main. Final team closure remains subject to confirmation of pending member contributions and review of their submissions.
 
