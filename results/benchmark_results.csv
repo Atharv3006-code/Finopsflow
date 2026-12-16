@@ -1,0 +1,9 @@
+Query,Format,Average_Time_Seconds,Repetitions
+Provider-wise Cost,CSV,0.210631,5
+Provider-wise Cost,Parquet,0.006479,5
+Service-wise Cost,CSV,0.198506,5
+Service-wise Cost,Parquet,0.00687,5
+Region-wise Cost,CSV,0.207459,5
+Region-wise Cost,Parquet,0.006332,5
+Billing Currency Analysis,CSV,0.200059,5
+Billing Currency Analysis,Parquet,0.005076,5
