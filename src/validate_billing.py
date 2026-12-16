@@ -3,7 +3,7 @@ import pandas as pd
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATASET_PATH = BASE_DIR / "data" / "billing.csv"
+DATASET_PATH = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
 
 EXPECTED_ROWS = 100000
 EXPECTED_COLUMNS = 44
@@ -20,12 +20,23 @@ def validate_billing():
     print("Dataset exists: PASS")
 
     try:
-        df = pd.read_csv(DATASET_PATH, low_memory=False)
-        print("Dataset accessible: PASS")
+       df = pd.read_csv(
+    DATASET_PATH,
+    low_memory=False,
+    dtype={
+        "Id": "string",
+        "BillingAccountId": "string",
+        "SubAccountId": "string",
+        "ResourceId": "string",
+        "SkuId": "string",
+        "SkuPriceId": "string"
+    }
+)
+       print("Dataset accessible: PASS")
     except Exception as error:
         print("ERROR reading dataset:", error)
         return
-
+ 
     rows, columns = df.shape
 
     print("\nTotal Records:", rows)

@@ -5,7 +5,7 @@ from pathlib import Path
 # Locate project folders
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATASET_FILE = BASE_DIR / "data" / "billing.csv"
+DATASET_FILE = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_FILE = DATABASE_DIR / "finopsflow.duckdb"
 
@@ -39,25 +39,34 @@ def main():
         csv_path = str(DATASET_FILE).replace("\\", "/").replace("'", "''")
 
         # Import CSV into DuckDB
+       
         con.execute(f"""
-            CREATE OR REPLACE TABLE billing AS
+            CREATE OR REPLACE TABLE billing_raw AS
             SELECT *
             FROM read_csv_auto(
                 '{csv_path}',
                 header = true,
                 nullstr = 'NULL',
-                sample_size = -1
+                sample_size = -1,
+                types = {{
+                    'Id': 'VARCHAR',
+                    'BillingAccountId': 'VARCHAR',
+                    'SubAccountId': 'VARCHAR',
+                    'ResourceId': 'VARCHAR',
+                    'SkuId': 'VARCHAR',
+                    'SkuPriceId': 'VARCHAR'
+                }}
             )
         """)
 
         # Validate record count
         count = con.execute(
-            "SELECT COUNT(*) FROM billing"
+            "SELECT COUNT(*) FROM billing_raw"
         ).fetchone()[0]
 
         # Validate column count
         columns = len(
-            con.execute("DESCRIBE billing").fetchall()
+            con.execute("DESCRIBE billing_raw").fetchall()
         )
 
         print("\nIngestion Results")
@@ -83,11 +92,10 @@ def main():
 
         print("\nDatabase schema:")
         print(
-            con.execute("DESCRIBE billing")
+            con.execute("DESCRIBE billing_raw")
             .fetchdf()
             .to_string(index=False)
         )
-
         print("\nDuckDB database setup completed!")
 
     except Exception as error:
