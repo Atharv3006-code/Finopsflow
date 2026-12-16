@@ -82,15 +82,17 @@ Average execution time from five repetitions:
 
 |---|---:|---:|
 
-| Provider-wise Cost | 0.210631 | 0.006479 |
+| | Analytical Query | CSV (seconds) | Parquet (seconds) |
 
-| Service-wise Cost | 0.198506 | 0.006870 |
+|---|---:|---:|
 
-| Region-wise Cost | 0.207459 | 0.006332 |
+| Provider-wise Cost | 0.211274 | 0.005886 |
 
-| Billing Currency Analysis | 0.200059 | 0.005076 |
+| Service-wise Cost | 0.234007 | 0.007147 |
 
+| Region-wise Cost | 0.217689 | 0.008038 |
 
+| Billing Currency Analysis | 0.210685 | 0.005694 |
 
 \## 7. Key Findings
 
