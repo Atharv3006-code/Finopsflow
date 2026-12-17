@@ -14,7 +14,7 @@ To validate the billing dataset using Python and Pandas.
 
 ## Dataset Details
 
-- **Dataset file:** `data/billing.csv`
+- **Dataset file:** data/raw/focus_sample_100000_data.csv
 - **Total records:** 100,000
 - **Total columns:** 44
 

@@ -11,7 +11,7 @@ To consolidate the Day 3 data-quality validation and cloud billing cost analysis
 
 ## 1. Dataset Overview
 
-- Dataset: `data/billing.csv`
+- Dataset:'data/raw/focus_sample_100000_data.csv'
 - Total records: 100,000
 - Total columns: 44
 - Database: DuckDB
