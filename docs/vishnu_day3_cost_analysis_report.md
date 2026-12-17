@@ -6,7 +6,7 @@
 - **Day:** 3
 - **Contributor:** Vishnu
 - **Analysis:** Cloud Billing Cost Analysis
-- **Dataset:** `data/billing.csv`
+- **Dataset:** data/raw/focus_sample_100000_data.csv
 - **Total Records:** 100,000
 - **Total Columns:** 44
 - **Database:** DuckDB

@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 RESULTS_DIR = PROJECT_ROOT / "results"
 
-CSV_FILE = DATA_DIR / "billing.csv"
+CSV_FILE = DATA_DIR / "raw" / "focus_sample_100000_data.csv"
 PARQUET_FILE = DATA_DIR / "billing.parquet"
 RESULT_FILE = RESULTS_DIR / "benchmark_results.csv"
 

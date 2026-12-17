@@ -6,7 +6,7 @@ The objective is to compare CSV and Parquet formats for cloud billing data stora
 
 ## 2. Dataset Information
 
-- Dataset: `data/billing.csv`
+- Dataset: `data/raw/focus_sample_100000_data.csv`
 - Total records: 100,000
 - Total columns: 44
 - Database engine: DuckDB
@@ -14,7 +14,7 @@ The objective is to compare CSV and Parquet formats for cloud billing data stora
 
 ## 3. CSV to Parquet Conversion
 
-- Conversion time: 0.7269 seconds
+- Conversion time: 0.7878 seconds
 - Output file: `data/billing.parquet`
 - Conversion status: Successful
 
@@ -29,10 +29,10 @@ The objective is to compare CSV and Parquet formats for cloud billing data stora
 
 | Format | File Size |
 |---|---:|
-| CSV | 59.64 MB |
-| Parquet | 3.89 MB |
+| CSV | 71.82 MB |
+| Parquet | 4.11 MB |
 
-**File size reduction: 93.48%**
+**File size reduction: 94.27%**
 
 ## 6. OLAP Query Performance
 
@@ -40,16 +40,16 @@ Average execution time from five repetitions:
 
 | Analytical Query | CSV (seconds) | Parquet (seconds) |
 |---|---:|---:|
-| Provider-wise Cost | 0.211274 | 0.005886 |
-| Service-wise Cost | 0.234007 | 0.007147 |
-| Region-wise Cost | 0.217689 | 0.008038 |
-| Billing Currency Analysis | 0.210685 | 0.005694 |
+| Provider-wise Cost | 0.241838 | 0.008000 |
+| Service-wise Cost | 0.254744 | 0.008307 |
+| Region-wise Cost | 0.241509 | 0.007855 |
+| Billing Currency Analysis | 0.234296 | 0.006241 |
 
 ## 7. Key Findings
 
 1. CSV was successfully converted into Parquet.
 2. Both formats contain 100,000 rows and 44 columns.
-3. Parquet reduced file size by 93.48%.
+3. Parquet reduced file size by 94.27%.
 4. Parquet queries were faster in all four benchmark tests.
 5. Parquet is useful for compact storage and analytical workloads.
 

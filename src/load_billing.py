@@ -5,7 +5,7 @@ from pathlib import Path
 # Locate project folders
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATASET_FILE = BASE_DIR / "data" / "billing.csv"
+DATASET_FILE = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_FILE = DATABASE_DIR / "finopsflow.duckdb"
 
