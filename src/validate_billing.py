@@ -4,7 +4,7 @@ import pandas as pd
 
 # Define project and dataset paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATASET_PATH = BASE_DIR / "data" / "billing.csv"
+DATASET_PATH = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
 
 
 def validate_billing():
