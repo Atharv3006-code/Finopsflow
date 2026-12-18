@@ -59,6 +59,7 @@ print(f"Conversion time: {conversion_time:.4f} seconds")
 # 3. Verify row and column counts
 print("\n2. Verifying datasets...")
 
+# Check row counts
 csv_rows = con.execute(
     f"SELECT COUNT(*) FROM {csv_source}"
 ).fetchone()[0]
@@ -67,22 +68,44 @@ parquet_rows = con.execute(
     f"SELECT COUNT(*) FROM {parquet_source}"
 ).fetchone()[0]
 
-csv_columns = len(con.execute(
+# Check column names
+csv_schema = con.execute(
     f"DESCRIBE SELECT * FROM {csv_source}"
-).fetchall())
+).fetchall()
 
-parquet_columns = len(con.execute(
+parquet_schema = con.execute(
     f"DESCRIBE SELECT * FROM {parquet_source}"
-).fetchall())
+).fetchall()
+
+csv_columns = len(csv_schema)
+parquet_columns = len(parquet_schema)
+
+csv_column_names = [col[0] for col in csv_schema]
+parquet_column_names = [col[0] for col in parquet_schema]
 
 print(f"CSV: {csv_rows} rows, {csv_columns} columns")
 print(f"Parquet: {parquet_rows} rows, {parquet_columns} columns")
 
-if csv_rows != parquet_rows or csv_columns != parquet_columns:
-    raise ValueError("Dataset verification failed!")
+if csv_rows != parquet_rows:
+    raise ValueError("Row count mismatch!")
+
+if csv_column_names != parquet_column_names:
+    raise ValueError("Column names mismatch!")
+
+# Compare actual data values
+csv_data = con.execute(
+    f"SELECT * FROM {csv_source} ORDER BY ALL"
+).fetchall()
+
+parquet_data = con.execute(
+    f"SELECT * FROM {parquet_source} ORDER BY ALL"
+).fetchall()
+
+if csv_data != parquet_data:
+    raise ValueError("Data values mismatch!")
 
 print("Verification: PASSED")
-
+print("Rows, column names and data values match!")
 # 4. Compare file sizes
 csv_size = CSV_FILE.stat().st_size
 parquet_size = PARQUET_FILE.stat().st_size
