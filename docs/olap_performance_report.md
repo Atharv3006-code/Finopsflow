@@ -38,13 +38,12 @@ The objective is to compare CSV and Parquet formats for cloud billing data stora
 
 Average execution time from five repetitions:
 
-| Analytical Query | CSV (seconds) | Parquet (seconds) |
+| Query | CSV (sec) | Parquet (sec) |
 |---|---:|---:|
-| Provider-wise Cost | 0.241838 | 0.008000 |
-| Service-wise Cost | 0.254744 | 0.008307 |
-| Region-wise Cost | 0.241509 | 0.007855 |
-| Billing Currency Analysis | 0.234296 | 0.006241 |
-
+| Provider-wise Cost | 0.252086 | 0.012669 |
+| Service-wise Cost | 0.219844 | 0.014819 |
+| Region-wise Cost | 0.220280 | 0.005405 |
+| Billing Currency Analysis | 0.203250 | 0.004698 |
 ## 7. Key Findings
 
 1. CSV was successfully converted into Parquet.
