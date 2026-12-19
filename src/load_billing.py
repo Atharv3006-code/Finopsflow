@@ -5,6 +5,7 @@ from pathlib import Path
 # Locate project folders
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+<<<<<<< HEAD
 DATASET_FILE = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
 
 DATABASE_DIR = BASE_DIR / "database"
@@ -52,6 +53,53 @@ def main():
             )
         """)
 
+=======
+DATASET_FILE = BASE_DIR / "data" / "billing.csv"
+DATABASE_DIR = BASE_DIR / "database"
+DATABASE_FILE = DATABASE_DIR / "finopsflow.duckdb"
+
+EXPECTED_RECORDS = 100000
+EXPECTED_COLUMNS = 44
+
+
+def main():
+    # Check whether dataset exists
+    if not DATASET_FILE.is_file():
+        raise FileNotFoundError(
+            f"Dataset not found: {DATASET_FILE}"
+        )
+
+    # Check whether dataset is accessible
+    if not DATASET_FILE.exists() or DATASET_FILE.stat().st_size == 0:
+        raise ValueError("Dataset is empty or inaccessible.")
+
+    # Create database directory
+    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+
+    con = None
+
+    try:
+        print("Loading FOCUS billing dataset...")
+        print(f"Dataset: {DATASET_FILE.name}")
+
+        # Connect to DuckDB
+        con = duckdb.connect(str(DATABASE_FILE))
+
+        csv_path = str(DATASET_FILE).replace("\\", "/").replace("'", "''")
+
+        # Import CSV into DuckDB
+        con.execute(f"""
+            CREATE OR REPLACE TABLE billing AS
+            SELECT *
+            FROM read_csv_auto(
+                '{csv_path}',
+                header = true,
+                nullstr = 'NULL',
+                sample_size = -1
+            )
+        """)
+
+>>>>>>> f30ba51 (Improve billing data ingestion and validation)
         # Validate record count
         count = con.execute(
             "SELECT COUNT(*) FROM billing"
