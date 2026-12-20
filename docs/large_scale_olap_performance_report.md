@@ -3,12 +3,12 @@
 
 ## 1. Objective
 
-To compare CSV and Parquet storage formats using DuckDB on large-scale cloud billing data.
+To compare CSV and Parquet storage formats using DuckDB on large-scale cloud billing datasets from Azure and AWS.
 
 The benchmark measures:
 - File size and storage reduction
 - CSV-to-Parquet conversion time
-- Query execution time
+- OLAP query execution time
 - Result consistency between CSV and Parquet
 
 ## 2. Dataset Details
@@ -26,60 +26,93 @@ The benchmark measures:
 | Compression | ZSTD |
 | Query Engine | DuckDB |
 
+### AWS Dataset
+
+| Property | Value |
+|---|---|
+| Dataset | AWS CUR Mock |
+| File | data/aws/aws_cur_mock.csv |
+| Records | 1,000,000 |
+| Columns | 13 |
+| CSV Size | 169.27 MB |
+| Parquet Size | 15.65 MB |
+| Compression | ZSTD |
+| Query Engine | DuckDB |
+
 ## 3. Conversion Performance
+
+### Azure
 
 | Metric | Result |
 |---|---:|
-| CSV-to-Parquet Conversion Time | 2.3245 seconds |
+| Conversion Time | 4.4057 seconds |
 | CSV Size | 275.56 MB |
 | Parquet Size | 21.15 MB |
 | Storage Reduction | 92.33% |
 
+### AWS
+
+| Metric | Result |
+|---|---:|
+| Conversion Time | 1.0549 seconds |
+| CSV Size | 169.27 MB |
+| Parquet Size | 15.65 MB |
+| Storage Reduction | 90.75% |
+
 ## 4. OLAP Query Performance
 
-Five repetitions were performed for each query.
+### Azure
 
-| Query | CSV Average (s) | Parquet Average (s) |
+| Query | CSV (s) | Parquet (s) |
 |---|---:|---:|
-| Service-wise Cost | 0.610987 | 0.027401 |
-| Account-wise Cost | 0.428528 | 0.026510 |
-| Region-wise Cost | 0.428055 | 0.027206 |
-| Monthly Cost | 0.478207 | 0.033279 |
+| Service-wise Cost | 0.593881 | 0.029658 |
+| Account-wise Cost | 0.408228 | 0.020889 |
+| Region-wise Cost | 0.429571 | 0.023772 |
+| Monthly Cost | 0.424333 | 0.034625 |
+
+### AWS
+
+| Query | CSV (s) | Parquet (s) |
+|---|---:|---:|
+| Service-wise Cost | 0.345861 | 0.020748 |
+| Account-wise Cost | 0.328104 | 0.020704 |
+| Region-wise Cost | 0.343742 | 0.018334 |
+| Monthly Cost | 0.357743 | 0.027717 |
+
+Five repetitions were configured for each query, with the reported execution times representing the benchmark averages.
 
 ## 5. Result Validation
 
-| Validation | Status |
-|---|---|
-| CSV row count | 1,000,000 |
-| Parquet row count | 1,000,000 |
-| Service-wise results | PASS |
-| Account-wise results | PASS |
-| Region-wise results | PASS |
-| Monthly results | PASS |
+| Validation | Azure | AWS |
+|---|---|---|
+| CSV row count | 1,000,000 | 1,000,000 |
+| Parquet row count | 1,000,000 | 1,000,000 |
+| Service-wise results | PASS | PASS |
+| Account-wise results | PASS | PASS |
+| Region-wise results | PASS | PASS |
+| Monthly results | PASS | PASS |
 
-All four query comparisons returned matching results between CSV and Parquet.
+All eight query comparisons returned matching results between CSV and Parquet.
 
-## 6. AWS Dataset Status
+Both datasets passed row-count validation.
 
-AWS benchmarking is pending.
-
-The updated AWS dataset containing at least 1 million records has not yet been received.
-
-The existing 10,000-record dataset is not included in the large-scale benchmark.
-
-## 7. Output Files
+## 6. Output Files
 
 - Benchmark script: `src/multi_cloud_parquet_benchmark.py`
 - Benchmark results: `results/multi_cloud_benchmark_results.csv`
 - Azure CSV: `data/azure/azure_billing_1m.csv`
 - Azure Parquet: `data/azure/azure_billing_1m.parquet`
+- AWS CSV: `data/aws/aws_cur_mock.csv`
+- AWS Parquet: `data/aws/aws_cur_mock.parquet`
 
-## 8. Conclusion
+## 7. Conclusion
 
-The Azure benchmark shows that Parquet reduced storage requirements by 92.33% compared with CSV.
+The large-scale OLAP benchmark was successfully completed for both Azure and AWS datasets, each containing 1 million records.
 
-Parquet also achieved faster query execution across all four tested OLAP queries.
+Parquet achieved a storage reduction of 92.33% for Azure and 90.75% for AWS compared with CSV.
 
-CSV and Parquet query results matched successfully.
+Parquet also demonstrated faster query execution across all four tested OLAP queries for both datasets.
 
-The AWS benchmark and final multi-cloud comparison will be completed after receiving the updated AWS dataset.
+All row-count and query-result consistency validations passed.
+
+The results demonstrate the storage and query performance benefits of using compressed Parquet files with DuckDB for large-scale multi-cloud billing analytics.
