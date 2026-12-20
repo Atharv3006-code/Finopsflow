@@ -1,9 +1,12 @@
 
+from pathlib import Path
 import duckdb
 
 con = duckdb.connect()
 
-file_path = "data/aws/aws_cur_mock.csv"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+file_path = PROJECT_ROOT / "data" / "aws" / "aws_cur_mock.csv"
+file_path = file_path.as_posix()
 
 con.execute(f"""
     CREATE VIEW aws_data AS
@@ -88,7 +91,7 @@ print("Account/service combinations:", combinations)
 
 # 5. Total cost
 total_cost = con.execute("""
-    SELECT ROUND(SUM("lineItem/UnblendedCost"), 2)
+    SELECT ROUND(SUM("lineItem/UnblendedCost"), 6)
     FROM aws_data
 """).fetchone()[0]
 
