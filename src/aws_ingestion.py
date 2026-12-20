@@ -75,7 +75,7 @@ FROM read_csv_auto('{csv_path}', header = true)
         total_nulls = sum(null_results.values())
 
         # 5. Duplicate check across all columns
-                # 5. Duplicate check across all columns
+                # 5. Duplicate ch
         distinct_count = con.execute("""
             SELECT COUNT(*)
             FROM (
@@ -85,8 +85,6 @@ FROM read_csv_auto('{csv_path}', header = true)
         """).fetchone()[0]
 
         duplicate_count = record_count - distinct_count
-        
-
         # 6. Cost totals
         total_cost = con.execute("""
             SELECT ROUND(
