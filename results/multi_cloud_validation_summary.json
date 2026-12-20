@@ -1,0 +1,52 @@
+{
+    "environment": {
+        "OS": "Windows-11-10.0.26300-SP0",
+        "Python": "3.13.7",
+        "DuckDB": "2.0.1",
+        "Pandas": "3.1.2",
+        "NumPy": "2.5.5",
+        "Processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+        "Logical_CPU_Count": 12
+    },
+    "benchmark_settings": {
+        "warmup_runs": 1,
+        "measured_repetitions": 5,
+        "minimum_rows": 1000000,
+        "compression": "ZSTD"
+    },
+    "datasets": {
+        "Azure": {
+            "status": "PASS",
+            "rows": 1000000,
+            "columns": 12,
+            "total_cost": 4463133.079299982,
+            "csv_rows": 1000000,
+            "parquet_rows": 1000000,
+            "csv_total_cost": 4463133.079299982,
+            "parquet_total_cost": 4463133.079300023,
+            "csv_size_mb": 275.56,
+            "parquet_size_mb": 21.15,
+            "storage_reduction_percent": 92.33,
+            "query_count": 4,
+            "warmup_runs": 1,
+            "measured_repetitions": 5
+        },
+        "AWS": {
+            "status": "PASS",
+            "rows": 1000000,
+            "columns": 13,
+            "total_cost": 19495631.614646915,
+            "csv_rows": 1000000,
+            "parquet_rows": 1000000,
+            "csv_total_cost": 19495631.614646915,
+            "parquet_total_cost": 19495631.61464696,
+            "csv_size_mb": 169.27,
+            "parquet_size_mb": 15.65,
+            "storage_reduction_percent": 90.75,
+            "query_count": 4,
+            "warmup_runs": 1,
+            "measured_repetitions": 5
+        }
+    },
+    "overall_status": "PASS"
+}
