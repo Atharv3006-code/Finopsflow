@@ -1,7 +1,6 @@
 
 import csv
 import random
-from datetime import datetime
 from pathlib import Path
 
 random.seed(42)
@@ -9,7 +8,8 @@ random.seed(42)
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock.csv"
 
-RECORD_COUNT = 10_000
+# Upgrade to 1 million records
+RECORD_COUNT = 1_000_000
 
 BILLING_START = "2026-11-01 00:00:00"
 BILLING_END = "2026-12-01 00:00:00"
@@ -95,21 +95,25 @@ FIELDS = [
 ]
 
 
-def generate_record():
-    service_name = random.choice(list(SERVICES.keys()))
+
+def generate_record(record_number):
+    account = ACCOUNTS[(record_number - 1) % len(ACCOUNTS)]
+
+    service_name = list(SERVICES.keys())[
+        ((record_number - 1) // len(ACCOUNTS)) % len(SERVICES)
+    ]
+
     service = SERVICES[service_name]
 
     usage_amount = round(random.uniform(1, 500), 4)
-    rate = round(
-        random.uniform(*service["rate_range"]), 6
-    )
+    rate = round(random.uniform(*service["rate_range"]), 6)
 
     cost = round(usage_amount * rate, 6)
 
     return {
         "bill/BillingPeriodStartDate": BILLING_START,
         "bill/BillingPeriodEndDate": BILLING_END,
-        "lineItem/UsageAccountId": random.choice(ACCOUNTS),
+        "lineItem/UsageAccountId": account,
         "lineItem/LineItemType": "Usage",
         "lineItem/ProductCode": service_name,
         "lineItem/UsageType": random.choice(service["usage_types"]),
@@ -120,7 +124,7 @@ def generate_record():
         "product/region": random.choice(REGIONS),
         "product/servicecode": service["servicecode"],
         "lineItem/ResourceId": (
-            f"synthetic-{service_name.lower()}-{random.randint(100000, 999999)}"
+            f"synthetic-{service_name.lower()}-{record_number:07d}"
         ),
     }
 
@@ -131,15 +135,19 @@ def main():
     with OUTPUT_FILE.open(
         "w", newline="", encoding="utf-8"
     ) as file:
+
         writer = csv.DictWriter(file, fieldnames=FIELDS)
         writer.writeheader()
 
-        for _ in range(RECORD_COUNT):
-            writer.writerow(generate_record())
+        for i in range(1, RECORD_COUNT + 1):
+            writer.writerow(generate_record(i))
 
-    print("Synthetic AWS CUR dataset created successfully.")
+            if i % 100_000 == 0:
+                print(f"Generated {i:,} records...")
+
+    print("\nSynthetic AWS CUR dataset created successfully.")
     print(f"File: {OUTPUT_FILE}")
-    print(f"Records: {RECORD_COUNT}")
+    print(f"Records: {RECORD_COUNT:,}")
     print(f"Columns: {len(FIELDS)}")
     print("Data type: Synthetic / Mock")
 
