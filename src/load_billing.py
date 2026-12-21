@@ -4,6 +4,7 @@ from pathlib import Path
 # Locate project folders
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
 # Dataset configuration. Keep the existing FOCUS source path used by
 # the billing, Azure-ingestion, and validation scripts.
 DATASET_FILE = BASE_DIR / "data" / "raw" / "focus_sample_100000_data.csv"
@@ -70,6 +71,8 @@ def main():
     except Exception as error:
         print(f"\\nERROR: Billing data ingestion failed: {error}")
         raise
+
+
     finally:
         if con is not None:
             con.close()
