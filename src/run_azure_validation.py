@@ -36,7 +36,7 @@ try:
         )
 
     for i, statement in enumerate(statements, start=1):
-        print(f"\\nExecuting SQL statement {i}...")
+        print(f"\nExecuting SQL statement {i}...")
         result = con.execute(statement.query)
 
         if result.description:
@@ -50,7 +50,7 @@ try:
                         "CSV vs Parquet billing-cost validation FAILED."
                     )
 
-    print("\\nAll 16 SQL validation statements passed.")
+    print("\nAll 16 SQL validation statements passed.")
 
 finally:
     con.close()
