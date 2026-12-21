@@ -1,109 +1,147 @@
-# FinOpsFlow – Multi-Cloud Parquet Performance Benchmark Report
+﻿# FinOpsFlow â€“ Multi-Cloud Parquet Performance Benchmark Report
 
 ## 1. Objective
 
-Evaluate CSV and Parquet performance for Azure and AWS billing datasets using DuckDB. Validate row counts, total billing costs, query results, and storage reduction.
+The objective of this benchmark is to evaluate the performance and storage efficiency of Parquet compared with CSV for large-scale analytical queries across Azure and AWS billing datasets.
+
+The benchmark evaluates:
+
+- CSV-to-Parquet conversion.
+- Dataset schema and row-count validation.
+- Total billed-cost validation.
+- Query execution performance.
+- Storage reduction achieved through Parquet compression.
 
 ## 2. Environment
 
-| Component | Details |
+| Component | Version / Details |
 |---|---|
 | Operating System | Windows 11 |
 | Python | 3.13.7 |
 | DuckDB | 2.0.1 |
 | Pandas | 3.1.2 |
 | NumPy | 2.5.5 |
-| Processor | Intel64 Family 6 Model 154 Stepping 4, GenuineIntel |
+| Processor | Intel64 Family 6 Model 154 Stepping 4 |
 | Logical CPU Count | 12 |
 | Parquet Compression | ZSTD |
 
 ## 3. Dataset Details
 
-| Dataset | Rows | Columns | CSV Size (MB) | Parquet Size (MB) |
-|---|---:|---:|---:|---:|
-| Azure | 1,000,000 | 12 | 275.56 | 21.15 |
-| AWS | 1,000,000 | 13 | 169.27 | 15.65 |
+Both datasets contain 1,000,000 billing records.
+
+| Dataset | CSV File | Parquet File | CSV Size | Parquet Size |
+|---|---|---|---:|---:|
+| Azure | `data/azure/generated_azure_billing_1m.csv` | `data/azure/generated_azure_billing_1m.parquet` | 146.22 MB | 16.44 MB |
+| AWS | `data/aws/aws_cur_mock.csv` | `data/aws/aws_cur_mock.parquet` | 169.27 MB | 15.65 MB |
+
+**Azure dataset:** This is a synthetic billing dataset generated for benchmarking. It contains 1,000,000 records and 12 columns.
+
+**AWS dataset:** The existing AWS CUR mock CSV and Parquet files were reused for this benchmark. The original AWS ingestion files were preserved.
 
 ## 4. Benchmark Methodology
 
-- One warm-up run was performed before measurements.
-- Five measured repetitions were performed for each query and file format.
-- Four analytical queries were tested:
+The benchmark uses DuckDB to execute analytical queries against CSV and Parquet files.
+
+- One warm-up run.
+- Five measured repetitions per query.
+- Average execution time calculated in seconds.
+- Four analytical queries:
   1. Service-wise Cost
   2. Account-wise Cost
   3. Region-wise Cost
   4. Monthly Cost
-- CSV and Parquet query results were compared.
-- Row counts and total billing costs were validated.
-- Parquet conversion time and storage reduction were measured.
+
+The benchmark validates query results between CSV and Parquet to ensure that both formats return matching results.
+
+For Azure, the Parquet file is freshly generated from the synthetic CSV before validation and benchmarking. For AWS, the existing Parquet file is reused.
 
 ## 5. Azure Benchmark Results
 
-**Dataset:** `data/azure/azure_billing_1m.csv`
+**Dataset:** Synthetic Azure billing data
+**CSV:** `data/azure/generated_azure_billing_1m.csv`
+**Parquet:** `data/azure/generated_azure_billing_1m.parquet`
 
 | Metric | Result |
 |---|---:|
 | CSV Rows | 1,000,000 |
 | Parquet Rows | 1,000,000 |
-| Total Billed Cost | 4,463,133.0793 |
-| CSV Size | 275.56 MB |
-| Parquet Size | 21.15 MB |
-| Conversion Time | 1.5718 seconds |
-| Storage Reduction | 92.33% |
+| Total Billed Cost (CSV) | 125,178,992.0292 |
+| Total Billed Cost (Parquet) | 125,178,992.0292 |
+| CSV Size | 146.22 MB |
+| Parquet Size | 16.44 MB |
+| Conversion Time | 0.9555 seconds |
+| Storage Reduction | 88.75% |
 
 ### Azure Query Performance
 
-| Query | CSV Average (seconds) | Parquet Average (seconds) | Validation |
+| Query | CSV Average (s) | Parquet Average (s) | Result |
 |---|---:|---:|---|
-| Service-wise Cost | 0.479181 | 0.027431 | PASS |
-| Account-wise Cost | 0.358635 | 0.032240 | PASS |
-| Region-wise Cost | 0.384864 | 0.018631 | PASS |
-| Monthly Cost | 0.385990 | 0.033693 | PASS |
+| Service-wise Cost | 0.227865 | 0.017395 | PASS |
+| Account-wise Cost | 0.219410 | 0.016167 | PASS |
+| Region-wise Cost | 0.207028 | 0.015904 | PASS |
+| Monthly Cost | 0.212148 | 0.026461 | PASS |
 
-**Azure Benchmark Status: PASS**
+**Azure Validation:** PASS
+
+- Schema validation passed.
+- Row counts matched.
+- Total billed costs matched within the configured tolerance.
+- Minimum 1-million-row requirement passed.
+- All four analytical query results matched.
 
 ## 6. AWS Benchmark Results
 
-**Dataset:** `data/aws/aws_cur_mock.csv`
+**Dataset:** Existing AWS CUR mock billing data
+**CSV:** `data/aws/aws_cur_mock.csv`
+**Parquet:** `data/aws/aws_cur_mock.parquet`
 
 | Metric | Result |
 |---|---:|
 | CSV Rows | 1,000,000 |
 | Parquet Rows | 1,000,000 |
-| Total Unblended Cost | 19,495,631.6146 |
+| Total Billed Cost (CSV) | 19,495,631.614647 |
+| Total Billed Cost (Parquet) | 19,495,631.614647 |
 | CSV Size | 169.27 MB |
 | Parquet Size | 15.65 MB |
-| Conversion Time | 1.0407 seconds |
+| Conversion Time | Not measured in this run; existing Parquet reused |
 | Storage Reduction | 90.75% |
 
 ### AWS Query Performance
 
-| Query | CSV Average (seconds) | Parquet Average (seconds) | Validation |
+| Query | CSV Average (s) | Parquet Average (s) | Result |
 |---|---:|---:|---|
-| Service-wise Cost | 0.325309 | 0.019706 | PASS |
-| Account-wise Cost | 0.331110 | 0.015783 | PASS |
-| Region-wise Cost | 0.283495 | 0.017743 | PASS |
-| Monthly Cost | 0.319886 | 0.027038 | PASS |
+| Service-wise Cost | 0.223439 | 0.016311 | PASS |
+| Account-wise Cost | 0.235022 | 0.016416 | PASS |
+| Region-wise Cost | 0.223166 | 0.016542 | PASS |
+| Monthly Cost | 0.248850 | 0.025206 | PASS |
 
-**AWS Benchmark Status: PASS**
+**AWS Validation:** PASS
 
-## 7. Data Validation
+- Schema validation passed.
+- Row counts matched.
+- Total billed costs matched within the configured tolerance.
+- Minimum 1-million-row requirement passed.
+- All four analytical query results matched.
+- Existing AWS CSV and Parquet ingestion files were preserved.
+
+## 7. Validation Summary
 
 | Validation | Azure | AWS |
 |---|---|---|
-| CSV row count matches Parquet | PASS | PASS |
-| Total billing cost matches | PASS | PASS |
-| Service-wise query results match | PASS | PASS |
-| Account-wise query results match | PASS | PASS |
-| Region-wise query results match | PASS | PASS |
-| Monthly query results match | PASS | PASS |
-| Minimum 1 million rows | PASS | PASS |
+| CSV Schema | PASS | PASS |
+| Parquet Schema | PASS | PASS |
+| Row Count Match | PASS | PASS |
+| Total Billed Cost Match | PASS | PASS |
+| Minimum 1 Million Rows | PASS | PASS |
+| Service-wise Query | PASS | PASS |
+| Account-wise Query | PASS | PASS |
+| Region-wise Query | PASS | PASS |
+| Monthly Query | PASS | PASS |
+| Overall Status | PASS | PASS |
 
-Small floating-point differences in aggregated totals are within the validation tolerance.
+## 8. Azure Synthetic Dataset Generation
 
-## 8. Azure Dataset Generation
-
-A reproducible synthetic Azure billing dataset generator is available:
+The Azure benchmark dataset is generated using:
 
 `src/generate_azure_billing.py`
 
@@ -113,6 +151,28 @@ Example command:
 python src/generate_azure_billing.py --rows 1000000 --seed 42 --output data/azure/generated_azure_billing_1m.csv
 ```
 
-The generator creates a deterministic, synthetic Azure-style dataset with the same 12-column schema.
+The fixed seed makes the synthetic dataset reproducible.
 
-**Note:** The generated dataset is separate from the original `azure_billing_1m.csv` benchmark input. Its values and
+The generated Azure CSV is converted into Parquet before validation and benchmarking. The generated files are kept separate from the original `azure_billing_1m.csv` dataset.
+
+## 9. Output Files
+
+The benchmark script generates:
+
+- `results/multi_cloud_benchmark_results.csv`
+- `results/multi_cloud_validation_summary.json`
+
+These files contain the benchmark timings and validation results.
+
+## 10. Conclusion
+
+The benchmark demonstrates that Parquet provides significant storage savings and faster analytical query execution compared with CSV for both Azure and AWS datasets.
+
+- Azure achieved 88.75% storage reduction.
+- AWS achieved 90.75% storage reduction.
+- All four analytical queries passed result validation for both datasets.
+- Both datasets passed schema, row-count, and total billed-cost validation.
+
+The results show that Parquet is an effective format for large-scale cloud billing analytics.
+
+**Final Status: Azure PASS | AWS PASS**
