@@ -252,3 +252,146 @@ The validation confirmed:
 The validation demonstrates that the generated Azure billing dataset passes the implemented data-quality checks and that the CSV and Parquet versions have consistent aggregate billing costs.
 
 **Overall Result: ALL 16 SQL VALIDATION STATEMENTS PASSED.**
+
+### Benchmark
+
+<!-- BEGIN:BENCHMARK -->
+| Metric | Value |
+|---|---|
+| Dataset name | azure_billing_1m |
+| Number of rows | 1,000,000 |
+| CSV file size (MB) | 276.52 |
+| Parquet file size (MB) | 33.67 |
+| CSV read time (s) | 0.782 |
+| Parquet write time (s) | 0.751 |
+| Parquet read time (s) | 0.2 |
+| DuckDB loaded row count | 1,000,000 |
+| Compression type | snappy |
+| CSV / Parquet size ratio | 8.21x |
+| CSV read / Parquet read time ratio | 3.91x |
+<!-- END:BENCHMARK -->
+
+### Sql Results
+
+<!-- BEGIN:SQL_RESULTS -->
+#### Q01 - Total row count
+
+| total_rows |
+|---|
+| 1000000 |
+
+#### Q02 - Total column count
+
+| total_columns |
+|---|
+| 12 |
+
+#### Q03 - NULL value checks
+
+| null_BillingAccountId | null_SubAccountId | null_ProviderName | null_ServiceName | null_ResourceId | null_Region | null_UsageQuantity | null_UsageUnit | null_BillingCurrency | null_BilledCost | null_ChargePeriodStart | null_ChargePeriodEnd |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+#### Q04 - Duplicate record check
+
+| duplicate_groups | extra_duplicate_rows |
+|---|---|
+| 0 | 0 |
+
+#### Q05 - Provider-wise cost analysis
+
+| ProviderName | row_count | total_cost_usd | avg_cost_usd | min_cost_usd | max_cost_usd |
+|---|---|---|---|---|---|
+| Microsoft | 1000000 | 4463133.08 | 4.4631 | 0.0472 | 66.8416 |
+
+#### Q06 - Service-wise cost analysis
+
+| ServiceName | row_count | total_cost_usd | avg_cost_usd | pct_of_total_cost |
+|---|---|---|---|---|
+| Bandwidth | 79896 | 1088904.59 | 13.629 | 24.4 |
+| Azure Kubernetes Service | 99829 | 915970.73 | 9.1754 | 20.52 |
+| Blob Storage | 160536 | 606606.03 | 3.7786 | 13.59 |
+| Azure Functions | 79820 | 501803.34 | 6.2867 | 11.24 |
+| Azure Cosmos DB | 70030 | 424750.39 | 6.0653 | 9.52 |
+| Virtual Machines | 250001 | 417090.02 | 1.6684 | 9.35 |
+| Azure SQL Database | 139815 | 408286.81 | 2.9202 | 9.15 |
+| App Service | 120073 | 99721.15 | 0.8305 | 2.23 |
+
+#### Q07 - Region-wise cost analysis
+
+| Region | row_count | total_cost_usd | avg_cost_usd | pct_of_total_cost |
+|---|---|---|---|---|
+| australiaeast | 100110 | 449752.28 | 4.4926 | 10.08 |
+| eastus2 | 100302 | 448570.22 | 4.4722 | 10.05 |
+| centralindia | 100093 | 447929.75 | 4.4751 | 10.04 |
+| eastus | 99601 | 447412.06 | 4.492 | 10.02 |
+| southeastasia | 100171 | 446744.52 | 4.4598 | 10.01 |
+| westus2 | 99961 | 446343.26 | 4.4652 | 10.0 |
+| centralus | 100286 | 445481.09 | 4.4421 | 9.98 |
+| uksouth | 100041 | 445244.8 | 4.4506 | 9.98 |
+| westeurope | 99921 | 443862.61 | 4.4421 | 9.95 |
+| northeurope | 99514 | 441792.48 | 4.4395 | 9.9 |
+
+#### Q08 - Currency-wise cost analysis
+
+| BillingCurrency | row_count | total_cost | avg_cost |
+|---|---|---|---|
+| USD | 1000000 | 4463133.08 | 4.4631 |
+
+#### Q09 - Minimum and maximum charge periods
+
+| earliest_charge_period_start | latest_charge_period_start | earliest_charge_period_end | latest_charge_period_end |
+|---|---|---|---|
+| 2025-01-01 00:00:00 | 2025-12-31 00:00:00 | 2025-01-02 00:00:00 | 2026-01-01 00:00:00 |
+
+#### Q10 - Invalid billing period check
+
+| invalid_billing_periods |
+|---|
+| 0 |
+
+#### Q11 - Negative billing cost and usage checks
+
+| negative_cost_rows | zero_cost_rows | non_positive_usage_rows |
+|---|---|---|
+| 0 | 0 | 0 |
+
+#### Q12 - Confirm DuckDB loaded row count
+
+| duckdb_row_count |
+|---|
+| 1000000 |
+
+#### Q13 - Distinct billing accounts
+
+| unique_billing_accounts |
+|---|
+| 5 |
+
+#### Q14 - Distinct subaccounts
+
+| unique_subaccounts |
+|---|
+| 40 |
+
+#### Q15 - Overall billing cost verification
+
+| total_records | total_billed_cost | minimum_cost | maximum_cost |
+|---|---|---|---|
+| 1000000 | 4463133.08 | 0.0472 | 66.8416 |
+
+#### Q16 - CSV vs Parquet total BilledCost comparison
+
+| csv_total_billed_cost | parquet_total_billed_cost | difference | validation_status |
+|---|---|---|---|
+| 4463133.0793000000 | 4463133.0793000000 | 0E-10 | PASS |
+
+<!-- END:SQL_RESULTS -->
+
+### Run Info
+
+<!-- BEGIN:RUN_INFO -->
+- Executed on: 2026-12-21 18:30:49
+- Python 3.14.3, pandas 3.1.2, PyArrow 27.0.0, DuckDB 2.0.1
+- Platform: Windows-11-10.0.26300-SP0
+<!-- END:RUN_INFO -->
