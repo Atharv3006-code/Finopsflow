@@ -46,7 +46,7 @@ def main():
         count = con.execute("SELECT COUNT(*) FROM billing").fetchone()[0]
         columns = len(con.execute("DESCRIBE billing").fetchall())
 
-        print("\\nIngestion Results")
+        print("\nIngestion Results")
         print("-------------------------")
         print("Total records:", count)
         print("Total columns:", columns)
@@ -61,15 +61,15 @@ def main():
                 f"Schema validation failed: expected {EXPECTED_COLUMNS} columns, got {columns}."
             )
 
-        print("\\nValidation successful!")
+        print("\nValidation successful!")
         print("Record count: PASSED")
         print("Column count: PASSED")
-        print("\\nDatabase schema:")
+        print("\nDatabase schema:")
         print(con.execute("DESCRIBE billing").fetchdf().to_string(index=False))
-        print("\\nDuckDB database setup completed!")
+        print("\nDuckDB database setup completed!")
 
     except Exception as error:
-        print(f"\\nERROR: Billing data ingestion failed: {error}")
+        print(f"\nERROR: Billing data ingestion failed: {error}")
         raise
 
 
