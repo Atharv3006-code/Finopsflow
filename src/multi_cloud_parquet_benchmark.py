@@ -55,7 +55,7 @@ DATASETS = {
         "region": "product/region",
         "date": "bill/BillingPeriodStartDate",
         "cost": "lineItem/UnblendedCost",
-        "rebuild_parquet": False,
+        "rebuild_parquet": True,
     },
 }
 
@@ -256,14 +256,17 @@ def process_dataset(connection, name, config, environment):
 
     csv_source = f"read_csv_auto({sql_path(csv_file)})"
 
-    # Convert Azure CSV before validation and benchmarking.
-    # AWS Parquet is preserved and not overwritten.
+        # Generate fresh Parquet files from the source CSV for both datasets.
 
     if config.get("rebuild_parquet", False):
 
         parquet_file.parent.mkdir(
             parents=True,
             exist_ok=True
+        )
+
+        temp_parquet_file = parquet_file.with_name(
+            parquet_file.stem + ".fresh" + parquet_file.suffix
         )
 
         print("Converting CSV to fresh Parquet...")
@@ -275,10 +278,12 @@ def process_dataset(connection, name, config, environment):
             COPY (
                 SELECT * FROM {csv_source}
             )
-            TO {sql_path(parquet_file)}
+            TO {sql_path(temp_parquet_file)}
             (FORMAT PARQUET, COMPRESSION '{COMPRESSION}')
             """
         )
+
+        temp_parquet_file.replace(parquet_file)
 
         conversion_time = time.perf_counter() - start
 
