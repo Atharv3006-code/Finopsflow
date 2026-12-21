@@ -4,13 +4,13 @@
 -- FinOpsFlow - Azure Billing Dataset Validation
 --
 -- Dataset: 1 Million Synthetic Azure Billing Records
--- Database: azure_billing.duckdb
+-- Database: database/finopsflow.duckdb
 -- Table: azure_billing
 -- Format: DuckDB SQL
 --
 -- NOTE: This is SYNTHETIC MOCK DATA, not real Azure customer billing data.
 --
--- Queries: Q01 - Q15
+-- Queries: Q01 - Q16
 -- =============================================================================
 
 
@@ -176,15 +176,12 @@ FROM azure_billing;
 
 
 
--- 16. Compare total BilledCost between CSV and Parquet
-
--- 16. Compare total BilledCost between CSV and Parquet
-
+-- [Q16] CSV vs Parquet total BilledCost comparison
 WITH csv_total AS (
     SELECT
         SUM(CAST(BilledCost AS DECIMAL(38,10))) AS total_cost
     FROM read_csv_auto(
-        'C:/Users/91960/OneDrive/Desktop/DA/Finopsflow/data/raw/azure_billing_1m.csv',
+        '__CSV_PATH__',
         header = true
     )
 ),
@@ -193,25 +190,18 @@ parquet_total AS (
     SELECT
         SUM(CAST(BilledCost AS DECIMAL(38,10))) AS total_cost
     FROM read_parquet(
-        'C:/Users/91960/OneDrive/Desktop/DA/Finopsflow/data/parquet/azure_billing_1m.parquet'
+        '__PARQUET_PATH__'
     )
 )
 
 SELECT
     csv_total.total_cost AS csv_total_billed_cost,
     parquet_total.total_cost AS parquet_total_billed_cost,
-
-    ABS(
-        csv_total.total_cost - parquet_total.total_cost
-    ) AS difference,
-
+    ABS(csv_total.total_cost - parquet_total.total_cost) AS difference,
     CASE
-        WHEN ABS(
-            csv_total.total_cost - parquet_total.total_cost
-        ) < 0.00000001
+        WHEN ABS(csv_total.total_cost - parquet_total.total_cost) < 0.00000001
         THEN 'PASS'
         ELSE 'FAIL'
     END AS validation_status
-
 FROM csv_total
 CROSS JOIN parquet_total;
