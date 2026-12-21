@@ -45,9 +45,9 @@ SQL_PATH = BASE_DIR / "sql" / "azure_large_dataset_validation.sql"
 
 BENCHMARK_PATH = BASE_DIR / "results" / "azure_parquet_benchmark.csv"
 
-REPORT_PATH = BASE_DIR / "docs" / "azure_large_dataset_report.md"
+REPORT_PATH = BASE_DIR / "docs" / "azure_billing_report.md"
 
-DUCKDB_PATH = BASE_DIR / "finopsflow.duckdb"
+DUCKDB_PATH = BASE_DIR / "database" / "finopsflow.duckdb"
 
 
 # ============================================================
@@ -105,8 +105,13 @@ def replace_block(report: str, name: str, content: str) -> str:
     )
 
     if not pattern.search(report):
-        raise ValueError(
-            f"Marker {name} not found in {REPORT_PATH}"
+        heading = name.replace("_", " ").title()
+        return (
+            f"{report.rstrip()}\n\n"
+            f"### {heading}\n\n"
+            f"<!-- BEGIN:{name} -->\n"
+            f"{content}\n"
+            f"<!-- END:{name} -->\n"
         )
 
     return pattern.sub(
@@ -140,6 +145,14 @@ def run_sql_file(con) -> str:
         )
 
     text = SQL_PATH.read_text(encoding="utf-8")
+    text = text.replace(
+        "__CSV_PATH__",
+        str(CSV_PATH).replace("\\", "/").replace("'", "''")
+    )
+    text = text.replace(
+        "__PARQUET_PATH__",
+        str(PARQUET_PATH).replace("\\", "/").replace("'", "''")
+    )
 
     blocks = re.split(
         r"^-- \[(Q\d+)\] (.*)$",
@@ -184,6 +197,14 @@ def run_sql_file(con) -> str:
         ]
 
         rows = cursor.fetchall()
+
+        if "validation_status" in columns:
+            status_index = columns.index("validation_status")
+            statuses = [str(row[status_index]).upper() for row in rows]
+            if not statuses or any(status != "PASS" for status in statuses):
+                raise RuntimeError(
+                    f"{qid} failed: CSV and Parquet billing totals do not match."
+                )
 
         print(
             f"  {qid} {title}: {len(rows)} row(s)"
