@@ -173,6 +173,45 @@ SELECT
     MAX(BilledCost) AS maximum_cost
 FROM azure_billing;
 
--- =============================================================================
--- END OF AZURE BILLING VALIDATION
--- =============================================================================
+
+
+
+-- 16. Compare total BilledCost between CSV and Parquet
+
+-- 16. Compare total BilledCost between CSV and Parquet
+
+WITH csv_total AS (
+    SELECT
+        SUM(CAST(BilledCost AS DECIMAL(38,10))) AS total_cost
+    FROM read_csv_auto(
+        'C:/Users/91960/OneDrive/Desktop/DA/Finopsflow/data/raw/azure_billing_1m.csv',
+        header = true
+    )
+),
+
+parquet_total AS (
+    SELECT
+        SUM(CAST(BilledCost AS DECIMAL(38,10))) AS total_cost
+    FROM read_parquet(
+        'C:/Users/91960/OneDrive/Desktop/DA/Finopsflow/data/parquet/azure_billing_1m.parquet'
+    )
+)
+
+SELECT
+    csv_total.total_cost AS csv_total_billed_cost,
+    parquet_total.total_cost AS parquet_total_billed_cost,
+
+    ABS(
+        csv_total.total_cost - parquet_total.total_cost
+    ) AS difference,
+
+    CASE
+        WHEN ABS(
+            csv_total.total_cost - parquet_total.total_cost
+        ) < 0.00000001
+        THEN 'PASS'
+        ELSE 'FAIL'
+    END AS validation_status
+
+FROM csv_total
+CROSS JOIN parquet_total;
