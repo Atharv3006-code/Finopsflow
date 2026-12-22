@@ -26,3 +26,8 @@ data/
 # Local DuckDB database
 database/*.duckdb
 database/*.wal
+
+# dbt generated files
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
