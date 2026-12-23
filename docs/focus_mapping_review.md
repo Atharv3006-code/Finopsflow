@@ -1,0 +1,324 @@
+# FinOpsFlow — FOCUS Mapping Review
+
+
+
+**Team:** 58  
+
+**Week:** 2  
+
+**Owner:** Atharv  
+
+**Date:** 23 December 2026
+
+
+
+## 1. Objective
+
+
+
+The objective of this review is to verify the preliminary AWS and Azure field mappings against the available billing datasets and identify mapping gaps before unified FOCUS normalization.
+
+
+
+## 2. Dataset Structure Verification
+
+
+
+### AWS Billing Dataset
+
+
+
+- File: `data/aws/aws\_cur\_mock.csv`
+
+- Total records: 10,000
+
+- Total columns: 13
+
+- All 13 columns have zero missing values in the inspected 1,000-row sample.
+
+- UsageAccountId: int64
+
+- UsageAmount: float64
+
+- UnblendedRate: float64
+
+- UnblendedCost: float64
+
+- Billing period columns are stored as strings.
+
+
+
+### Azure Billing Dataset
+
+
+
+- File: `data/raw/azure\_billing\_1m.csv`
+
+- Total records: 1,000,000
+
+- Total columns: 12
+
+- All 12 columns have zero missing values in the inspected 1,000-row sample.
+
+- UsageQuantity: float64
+
+- BilledCost: float64
+
+- BillingCurrency: string
+
+- ChargePeriodStart and ChargePeriodEnd are stored as strings.
+
+
+
+## 3. Account Hierarchy Review
+
+
+
+| Metric | AWS | Azure |
+
+|---|---:|---:|
+
+| Unique account IDs | 5 | 5 |
+
+| Unique subaccounts | Not separately available | 40 |
+
+| Unique account-subaccount pairs | Not established | 40 |
+
+
+
+### Findings
+
+
+
+- AWS provides `lineItem/UsageAccountId`.
+
+- Azure provides separate `BillingAccountId` and `SubAccountId` fields.
+
+- AWS UsageAccountId is a candidate for the common SubAccountId field, subject to confirmation of its FOCUS semantic role.
+
+- AWS BillingAccountId cannot be derived reliably from the available field alone.
+
+
+
+## 4. Date Field Review
+
+
+
+### AWS
+
+
+
+- Billing period start: `bill/BillingPeriodStartDate`
+
+- Billing period end: `bill/BillingPeriodEndDate`
+
+- Sample billing period: 1 November 2026 to 1 December 2026.
+
+
+
+### Azure
+
+
+
+- Charge period start: `ChargePeriodStart`
+
+- Charge period end: `ChargePeriodEnd`
+
+- Sample records contain different daily charge-period intervals.
+
+- Separate billing-period start and end columns were not found in the inspected dataset schema.
+
+
+
+### Findings
+
+
+
+Billing periods and charge periods must remain separate concepts. Date strings should be parsed and validated before normalization.
+
+
+
+The sample date ranges also differ between providers and must be checked for compatible reporting periods before combined analysis.
+
+
+
+## 5. Cost Validation
+
+
+
+### AWS Cost Validation
+
+
+
+The following relationship was tested:
+
+
+
+`UnblendedCost = UsageAmount × UnblendedRate`
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| Total records | 10,000 |
+
+| Matching rows | 10,000 |
+
+| Mismatched rows | 0 |
+
+| Total UnblendedCost | 196213.393988 |
+
+| Calculated total | 196213.3939687304 |
+
+| Comparison tolerance | 0.000001 |
+
+
+
+All 10,000 rows matched within the selected tolerance.
+
+
+
+The small aggregate difference is consistent with floating-point precision.
+
+
+
+This confirms internal cost calculation consistency, but does not establish that AWS UnblendedCost is equivalent to FOCUS EffectiveCost.
+
+
+
+### Azure Cost Validation
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| Total records | 1,000,000 |
+
+| Total BilledCost | 4,463,133.0793 |
+
+| Currency | USD |
+
+| Negative BilledCost rows | 0 |
+
+| Missing BilledCost | 0 |
+
+| Missing UsageQuantity | 0 |
+
+
+
+All one million records use USD.
+
+
+
+The Azure dataset does not contain an explicit unit-rate or EffectiveCost column.
+
+
+
+## 6. Reviewed Common Field Mapping
+
+
+
+| Common field | AWS source | Azure source | Review status |
+
+|---|---|---|---|
+
+| BillingAccountId | Not confirmed | BillingAccountId | AWS pending |
+
+| SubAccountId | UsageAccountId | SubAccountId | AWS provisional |
+
+| ServiceName | product/servicecode | ServiceName | Candidate |
+
+| ResourceId | lineItem/ResourceId | ResourceId | Candidate |
+
+| RegionName | product/region | Region | Candidate |
+
+| ConsumedQuantity | lineItem/UsageAmount | UsageQuantity | Candidate |
+
+| BillingPeriodStart | bill/BillingPeriodStartDate | Not available | AWS candidate |
+
+| BillingPeriodEnd | bill/BillingPeriodEndDate | Not available | AWS candidate |
+
+| ChargePeriodStart | Requires verification | ChargePeriodStart | AWS pending |
+
+| ChargePeriodEnd | Requires verification | ChargePeriodEnd | AWS pending |
+
+| BilledCost | UnblendedCost | BilledCost | FOCUS semantic validation required |
+
+| EffectiveCost | Not established | Not available | Pending |
+
+
+
+These are preliminary source-field candidates, not final FOCUS-compliant mappings.
+
+
+
+## 7. Identified Mapping Gaps
+
+
+
+1\. AWS billing currency is not explicitly available in the current dataset.
+
+2\. AWS account hierarchy requires further verification.
+
+3\. Azure billing-period start and end fields are not available in the inspected schema.
+
+4\. AWS charge-period fields require verification.
+
+5\. EffectiveCost cannot currently be derived reliably from either dataset.
+
+6\. BilledCost and EffectiveCost must not be treated as interchangeable.
+
+7\. Date ranges differ between the available AWS and Azure samples.
+
+8\. Full-dataset missing-value validation is still required for AWS and Azure.
+
+
+
+## 8. Integration Recommendations
+
+
+
+1\. Establish one common FOCUS target schema for both providers.
+
+2\. Preserve provider-specific source fields during normalization.
+
+3\. Map only verified fields into common columns.
+
+4\. Represent unavailable values as null rather than inventing values.
+
+5\. Keep billing-period and charge-period timestamps separate.
+
+6\. Validate currency compatibility before aggregating costs.
+
+7\. Apply the same data types and validation rules to both provider outputs.
+
+8\. Validate cost semantics before populating EffectiveCost.
+
+
+
+## 9. Conclusion
+
+
+
+The AWS and Azure datasets have been inspected and their preliminary field mappings reviewed.
+
+
+
+AWS cost calculation consistency was verified across all 10,000 records. Azure cost, currency and basic data completeness checks were also performed.
+
+
+
+Several mapping decisions remain provisional, particularly account hierarchy, currency and EffectiveCost.
+
+
+
+The findings from this review will guide the integration scripts and common schema validation planned for 24 December 2026.
+
+
+
+**Status: Mapping review completed; unresolved semantic mappings remain pending validation.**
+
