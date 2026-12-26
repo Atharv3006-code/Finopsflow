@@ -8,19 +8,20 @@ sources:
       - name: focus_billing
         description: "FOCUS 1.0 billing dataset with 44 columns."
         config:
-          external_location: "../data/billing.parquet"
+          external_location: "data/billing.parquet"
 
       - name: aws_billing
         description: "AWS Cost and Usage Report sample."
         config:
-          external_location: "../data/aws/aws_cur_mock.parquet"
+          external_location: "data/aws/aws_cur_mock.parquet"
 
       - name: azure_generated_billing
         description: "Generated Azure billing dataset."
         config:
-          external_location: "../data/azure/generated_azure_billing_1m.parquet"
+          external_location: "data/azure/generated_azure_billing_1m.parquet"
 
       - name: azure_billing
         description: "Azure billing dataset."
         config:
-          external_location: "../data/azure/azure_billing_1m.parquet"
+          external_location: "data/azure/azure_billing_1m.parquet"
+

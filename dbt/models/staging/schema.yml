@@ -1,0 +1,14 @@
+﻿version: 2
+
+models:
+  - name: stg_focus_billing
+    description: "Standardizes the FOCUS billing dataset."
+
+  - name: stg_aws_billing
+    description: "Standardizes AWS Cost and Usage Report data."
+
+  - name: stg_azure_billing
+    description: "Standardizes Azure billing data."
+
+  - name: stg_azure_generated_billing
+    description: "Standardizes generated Azure billing data."

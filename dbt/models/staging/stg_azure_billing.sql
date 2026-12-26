@@ -1,0 +1,18 @@
+﻿select
+    cast(BillingAccountId as varchar) as BillingAccountId,
+    cast(SubAccountId as varchar) as SubAccountId,
+    ProviderName,
+    ServiceName,
+    ResourceId,
+    Region as RegionName,
+    BillingCurrency,
+    BilledCost,
+    BilledCost as EffectiveCost,
+    UsageQuantity,
+    UsageUnit,
+    cast(ChargePeriodStart as timestamp) as ChargePeriodStart,
+    cast(ChargePeriodEnd as timestamp) as ChargePeriodEnd,
+    ServiceName as ServiceCategory,
+    cast(null as varchar) as ChargeCategory,
+    cast(null as varchar) as ChargeClass
+from {{ source('finopsflow', 'azure_billing') }}

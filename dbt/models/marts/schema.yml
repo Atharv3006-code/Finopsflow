@@ -1,0 +1,35 @@
+﻿version: 2
+
+models:
+  - name: mart_daily_cost
+    description: "Daily billing cost aggregation by provider and currency."
+    columns:
+      - name: BillingDate
+        tests:
+          - not_null
+      - name: ProviderName
+        tests:
+          - not_null
+      - name: TotalRecords
+        tests:
+          - not_null
+
+  - name: mart_account_cost
+    description: "Billing cost aggregation by account and provider."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null
+      - name: TotalRecords
+        tests:
+          - not_null
+
+  - name: mart_service_category_cost
+    description: "Billing cost aggregation by service category and provider."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null
+      - name: TotalRecords
+        tests:
+          - not_null

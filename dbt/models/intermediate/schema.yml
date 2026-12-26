@@ -1,0 +1,5 @@
+﻿version: 2
+
+models:
+  - name: int_billing_union
+    description: "Combines standardized billing records from FOCUS, AWS, and Azure sources."
