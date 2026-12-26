@@ -322,3 +322,33 @@ The findings from this review will guide the integration scripts and common sche
 
 **Status: Mapping review completed; unresolved semantic mappings remain pending validation.**
 
+## 10. EffectiveCost Reference Dataset Analysis
+
+The existing FOCUS reference dataset (`data/billing.csv`) was analyzed to understand the relationship between BilledCost and EffectiveCost.
+
+### Provider-wise Validation
+
+| Metric | AWS | Microsoft |
+|---|---:|---:|
+| Total records | 94,351 | 4,964 |
+| EffectiveCost null | 0 | 0 |
+| EffectiveCost zero | 93,443 | 141 |
+| BilledCost and EffectiveCost equal | 50,807 | 4,951 |
+| EffectiveCost higher | 676 | 13 |
+| BilledCost higher | 42,827 | 0 |
+
+### Pricing and Commitment Findings
+
+- AWS records include Standard pricing and Savings Plan commitment categories.
+- Microsoft records include Standard pricing, Savings Plan and Reservation commitment categories.
+- Commitment-related fields are populated in some records with non-zero EffectiveCost.
+
+### Conclusion
+
+The reference dataset demonstrates that BilledCost and EffectiveCost are not universally interchangeable. Their relationship varies across providers and billing records.
+
+The current synthetic AWS and Azure source datasets do not provide sufficient pricing, commitment and amortization details to establish a reliable EffectiveCost calculation. Therefore, EffectiveCost remains pending for the synthetic unified dataset. No unsupported values or assumptions have been introduced.
+
+The original FOCUS dataset is used as a reference for semantic validation, not as a source for copying EffectiveCost values into synthetic records.
+
+**Status: Reference analysis completed; synthetic EffectiveCost mapping remains pending.**
