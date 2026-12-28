@@ -395,3 +395,20 @@ Azure provides complete BilledCost values, but does not contain additional prici
 For the current synthetic usage-only datasets, AWS UnblendedCost and Azure BilledCost are mapped to EffectiveCost under the documented assumptions above. This is a provisional project mapping, not proof of production FOCUS EffectiveCost equivalence. Missing values in other fields must not be replaced with zero or unsupported estimates.
 
 **Status: AWS and Azure source cost validation completed; provisional EffectiveCost mappings implemented and verified in normalized and unified outputs.**
+
+
+## 12. Superseding correction — 28 December 2026
+
+**This section supersedes the provisional EffectiveCost assumptions recorded in Sections 10 and 11.**
+
+The earlier statements that AWS `UnblendedCost` and Azure `BilledCost` were mapped to `EffectiveCost` under synthetic pay-as-you-go assumptions are withdrawn. Those assumptions are not accepted as evidence of FOCUS 1.0 EffectiveCost semantics.
+
+Current implementation decision:
+- AWS `EffectiveCost` remains unresolved (`pd.NA`) until the source evidence supports the FOCUS 1.0 amortized-cost definition.
+- Azure `EffectiveCost` remains unresolved (`pd.NA`) until the source evidence supports the FOCUS 1.0 amortized-cost definition.
+- Preserve AWS `UnblendedCost` and Azure `BilledCost` in their source-cost fields; do not relabel them as EffectiveCost.
+- Do not use the reference dataset to copy or manufacture EffectiveCost values.
+
+The current detailed review is maintained in `docs/focus_10_field_mapping_analysis.md`. The read-only full-dataset profiling utility is `src/focus_10_source_profile.py`.
+
+**Current status:** FOCUS 1.0 remains the target. Full FOCUS conformance is not established. The previous 17-column normalized output remains interim staging only.
