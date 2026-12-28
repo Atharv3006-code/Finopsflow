@@ -58,6 +58,8 @@ DIRECT_SOURCE_MAPPINGS = {
         "RegionName": "product/region",
         "BillingPeriodStart": "bill/BillingPeriodStartDate",
         "BillingPeriodEnd": "bill/BillingPeriodEndDate",
+        "ChargePeriodStart": "lineItem/UsageStartDate",
+        "ChargePeriodEnd": "lineItem/UsageEndDate",
     },
     "Microsoft": {
         "BillingAccountId": "BillingAccountId",
