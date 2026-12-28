@@ -352,3 +352,46 @@ The current synthetic AWS and Azure source datasets do not provide sufficient pr
 The original FOCUS dataset is used as a reference for semantic validation, not as a source for copying EffectiveCost values into synthetic records.
 
 **Status: Reference analysis completed; synthetic EffectiveCost mapping remains pending.**
+
+## 11. AWS and Azure Source Cost Validation
+
+### AWS Source Validation
+
+- Total records: 10,000
+- All records have LineItemType = Usage.
+- UnblendedRate is non-zero for all 10,000 records.
+- No missing UnblendedRate or UnblendedCost values.
+- UsageAmount × UnblendedRate matches UnblendedCost for all 10,000 records within a tolerance of 0.000001.
+- Total UnblendedCost: 196,213.39.
+
+### Azure Source Validation
+
+- Total records: 1,000,000.
+- No missing, zero or negative BilledCost values.
+- All records use USD.
+- Total BilledCost: 4,463,133.08.
+- BilledCost is the only field found matching price, cost, commitment or reservation-related search terms.
+
+### EffectiveCost Reference Analysis
+
+The 100,000-record reference dataset contains:
+
+- EffectiveCost null records: 0.
+- Zero records: 94,221.
+- Positive records: 4,165.
+- Negative records: 1,614.
+- Positive EffectiveCost total: 2,355.22.
+- Negative EffectiveCost total: -1,440.62.
+- Net EffectiveCost total: 914.60.
+
+Negative values are retained because they can represent billing adjustments or credits.
+
+### Conclusion
+
+AWS source costs are internally consistent, but UnblendedCost cannot automatically be treated as EffectiveCost.
+
+Azure provides complete BilledCost values, but does not contain additional pricing, commitment or amortization fields required to establish EffectiveCost.
+
+Therefore, EffectiveCost remains pending for both synthetic datasets. Missing values must not be replaced with zero or unsupported estimates.
+
+**Status: AWS and Azure source cost validation completed; reliable EffectiveCost calculation remains pending.**
