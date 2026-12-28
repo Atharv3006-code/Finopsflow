@@ -347,11 +347,11 @@ The existing FOCUS reference dataset (`data/billing.csv`) was analyzed to unders
 
 The reference dataset demonstrates that BilledCost and EffectiveCost are not universally interchangeable. Their relationship varies across providers and billing records.
 
-The current synthetic AWS and Azure source datasets do not provide sufficient pricing, commitment and amortization details to establish a reliable EffectiveCost calculation. Therefore, EffectiveCost remains pending for the synthetic unified dataset. No unsupported values or assumptions have been introduced.
+The synthetic datasets do not include separate commitment-amortization or discount-allocation fields. For these synthetic usage-only workloads, the project now uses documented provisional assumptions: AWS UnblendedCost is mapped to EffectiveCost, and Azure BilledCost is mapped to EffectiveCost. These assumptions do not establish production provider-export EffectiveCost equivalence and must be revisited if discounts, credits, reservations, Savings Plans, taxes or other adjustments are introduced.
 
 The original FOCUS dataset is used as a reference for semantic validation, not as a source for copying EffectiveCost values into synthetic records.
 
-**Status: Reference analysis completed; synthetic EffectiveCost mapping remains pending.**
+**Status: Reference analysis completed; provisional synthetic EffectiveCost assumptions documented and implemented.**
 
 ## 11. AWS and Azure Source Cost Validation
 
@@ -392,6 +392,6 @@ AWS source costs are internally consistent, but UnblendedCost cannot automatical
 
 Azure provides complete BilledCost values, but does not contain additional pricing, commitment or amortization fields required to establish EffectiveCost.
 
-Therefore, EffectiveCost remains pending for both synthetic datasets. Missing values must not be replaced with zero or unsupported estimates.
+For the current synthetic usage-only datasets, AWS UnblendedCost and Azure BilledCost are mapped to EffectiveCost under the documented assumptions above. This is a provisional project mapping, not proof of production FOCUS EffectiveCost equivalence. Missing values in other fields must not be replaced with zero or unsupported estimates.
 
-**Status: AWS and Azure source cost validation completed; reliable EffectiveCost calculation remains pending.**
+**Status: AWS and Azure source cost validation completed; provisional EffectiveCost mappings implemented and verified in normalized and unified outputs.**
