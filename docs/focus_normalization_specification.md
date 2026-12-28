@@ -1,190 +1,68 @@
-\# FinOpsFlow — FOCUS Normalization Specification
+# FinOpsFlow — FOCUS Normalization Specification
 
+**Team:** 58  
+**Week:** 2  
+**Owner:** Atharv  
+**Updated:** 28 December 2026
 
+## 1. Target standard
 
-\*\*Team:\*\* 58  
+The implementation target is the published **FOCUS 1.5 Cost and Usage dataset**.
 
-\*\*Week:\*\* 2  
+FOCUS 1.5 defines 69 columns for Cost and Usage. The previous 17-column project schema is an interim analytics staging schema only; it is not the complete FOCUS schema and must not be represented as FOCUS-conformant.
 
-\*\*Owner:\*\* Atharv  
+Official specification: https://focus.finops.org/docs/specification/v1-5/datasets/cost-and-usage/
 
-\*\*Date:\*\* 22 December 2026
+## 2. Source datasets
 
+### AWS mock CUR
+- File: `data/aws/aws_cur_mock.csv`
+- Records: 10,000
+- Source columns: 13
+- Cost measure: `lineItem/UnblendedCost`
+- Account-like field: `lineItem/UsageAccountId`
+- Service: `product/servicecode`
+- Resource: `lineItem/ResourceId`
+- Usage quantity: `lineItem/UsageAmount`
+- All rows are usage line items.
+- Currency is not explicitly present in the inspected source schema.
 
+### Azure mock billing
+- File: `data/raw/azure_billing_1m.csv`
+- Records: 1,000,000
+- Source columns: 12
+- Cost measure: `BilledCost`
+- Billing and subaccount IDs are present.
+- Service, resource, region, usage quantity/unit and charge-period dates are present.
+- Billing currency is USD.
+- Separate billing-period dates are not present in the inspected source schema.
 
-\## 1. Objective
+## 3. Mapping rules
 
+1. Map only fields whose source meaning is supported.
+2. AWS `UsageAccountId` is not automatically a billing account ID. It may be used as SubAccountId only after account-hierarchy semantics are documented.
+3. AWS `UnblendedCost` remains a provider source measure. It must not be relabeled as BilledCost, ContractedCost, ListCost or EffectiveCost without supporting evidence.
+4. Azure `BilledCost` remains BilledCost. It does not establish ContractedCost, ListCost or EffectiveCost by itself.
+5. BillingPeriodStart/End and ChargePeriodStart/End remain distinct.
+6. Missing source information remains missing and is recorded as a conformance gap. No arbitrary values are introduced to satisfy required columns.
+7. FOCUS column IDs, data types, allowed values, nullability and conditional requirements must follow the published 1.5 specification.
 
+## 4. Validation
 
-The objective of FOCUS normalization is to standardize billing data from different cloud providers into a common structure using the FinOps Open Cost and Usage Specification (FOCUS).
+The new `src/focus_15_conformance_audit.py` performs a source-header audit against the official Cost and Usage column inventory and identifies mandatory fields that have no direct source mapping.
 
+This audit is an initial gap detector only. It is not a value-level FOCUS validator and does not certify conformance. Full validation must additionally cover required values, conditional operating-model features, null handling, date/time and numeric formats, currency semantics, charge categorization, cost calculations, dataset completeness and correction handling. The official FOCUS Validator result must be retained as evidence.
 
+## 5. Integrity and completion criteria
 
-This will allow AWS and Microsoft Azure billing information to be analysed consistently.
+- Original source datasets and shared DuckDB remain unchanged during the audit.
+- Corrected source fixtures are written separately and retain provenance.
+- Cost metrics are never substituted for one another merely to fill a mandatory column.
+- A dataset is labelled FOCUS 1.5 conformant only after the applicable official validator succeeds.
+- The existing 17-column output may continue to support interim analytics, but it must be labelled as project staging data.
 
+## 6. Current status
 
+**FOCUS 1.5 target established. Source audit implemented. Full conformance is not yet achieved.**
 
-\## 2. Existing Dataset Information
-
-
-
-\### AWS Billing Dataset
-
-
-
-\- File: `data/aws/aws\_cur\_mock.csv`
-
-\- Total records: 10,000
-
-\- Total columns: 13
-
-\- Cost column: `lineItem/UnblendedCost`
-
-\- Account field: `lineItem/UsageAccountId`
-
-\- Service field: `product/servicecode`
-
-\- Resource field: `lineItem/ResourceId`
-
-\- Usage field: `lineItem/UsageAmount`
-
-\- Line item type: All 10,000 records contain `Usage`.
-
-\- Total UnblendedCost: 196213.393988
-
-
-
-\### Azure Billing Dataset
-
-
-
-\- File: `data/raw/azure\_billing\_1m.csv`
-
-\- Total records: 1,000,000
-
-\- Total columns: 12
-
-\- Cost column: `BilledCost`
-
-\- Billing account: `BillingAccountId`
-
-\- Sub-account: `SubAccountId`
-
-\- Service field: `ServiceName`
-
-\- Resource field: `ResourceId`
-
-\- Usage field: `UsageQuantity`
-
-\- Currency: USD
-
-\- Provider: Microsoft
-
-
-
-\## 3. Preliminary Common Field Mapping
-
-
-
-| Common field | AWS source | Azure source |
-
-|---|---|---|
-
-| BillingAccountId | lineItem/UsageAccountId (provisional) | BillingAccountId |
-
-| SubAccountId | lineItem/UsageAccountId (provisional) | SubAccountId |
-
-| ServiceName | product/servicecode | ServiceName |
-
-| ResourceId | lineItem/ResourceId | ResourceId |
-
-| RegionName | product/region | Region |
-
-| ConsumedQuantity | lineItem/UsageAmount | UsageQuantity |
-
-| BillingPeriodStart | bill/BillingPeriodStartDate | Requires verification |
-
-| BillingPeriodEnd | bill/BillingPeriodEndDate | Requires verification |
-
-| ChargePeriodStart | Requires verification | ChargePeriodStart |
-
-| ChargePeriodEnd | Requires verification | ChargePeriodEnd |
-
-| BilledCost | Requires FOCUS semantic validation | BilledCost |
-
-| EffectiveCost | Requires cost semantic validation | Requires cost semantic validation |
-
-
-
-\## 4. Initial Data Quality Findings
-
-
-
-\### AWS
-
-\- All 10,000 records have LineItemType = Usage.
-
-\- UnblendedCost has a minimum value of 0.000025.
-
-\- UnblendedCost has a maximum value of 124.352930.
-
-\- AWS currency is not available as an explicit column in the current dataset.
-
-
-
-\### Azure
-
-\- All 1,000,000 records have ProviderName = Microsoft.
-
-\- All 1,000,000 records have BillingCurrency = USD.
-
-\- BilledCost and UsageQuantity are available for cost and usage analysis.
-
-
-
-\## 5. Normalization Considerations
-
-
-
-1\. Both providers must follow a consistent common schema.
-
-2\. Account hierarchy must be mapped correctly.
-
-3\. Currency information must be verified before combining costs.
-
-4\. BilledCost and EffectiveCost must not be treated as interchangeable without validating their definitions.
-
-5\. AWS UnblendedCost must not automatically be considered EffectiveCost.
-
-6\. Missing or unavailable fields must be handled explicitly rather than populated with unsupported assumptions.
-
-7\. Date fields must be mapped according to their actual billing and charge-period meanings.
-
-
-
-\## 6. Pending Validation
-
-
-
-\- Verify AWS currency configuration.
-
-\- Confirm AWS account hierarchy.
-
-\- Verify Azure billing-period field availability.
-
-\- Establish valid BilledCost and EffectiveCost mappings.
-
-\- Validate common schema compatibility between both providers.
-
-
-
-\## 7. Day 1 Status
-
-
-
-Initial AWS and Azure dataset inspection, column identification, sample analysis, and preliminary mapping have been completed.
-
-
-
-Further implementation and validation will be performed during Week 2.
-
+The remaining work is to enrich or replace the synthetic source data with defensible values for mandatory FOCUS fields, then implement and run the complete provider-specific normalization and official validation.
