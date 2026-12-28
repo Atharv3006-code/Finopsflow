@@ -1,73 +1,34 @@
 
-import duckdb
-from pathlib import Path
+"""
+SUPERSEDED VALIDATION SCRIPT - DO NOT EXECUTE.
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATABASE_PATH = PROJECT_ROOT / "database" / "finopsflow.duckdb"
+The previous version:
+1. Used provisional BilledCost and EffectiveCost mappings.
+2. Compared AWS UnblendedCost with FOCUS BilledCost.
+3. Joined source and normalized records using ResourceId alone.
+4. Assumed ResourceId uniqueness.
 
-con = duckdb.connect(str(DATABASE_PATH), read_only=True)
+These assumptions are not valid for the corrected FOCUS 1.0 work.
 
-print("\n--- ACCOUNT-WISE SUMMARY ---")
+The corrected validation script is:
 
-result = con.execute("""
-    SELECT
-        AwsUsageAccountId,
-        COUNT(*) AS Records,
-        ROUND(SUM(BilledCost), 6) AS TotalCost
-    FROM aws_focus_staging
-    GROUP BY AwsUsageAccountId
-    ORDER BY AwsUsageAccountId
-""").fetchdf()
+    src/validate_aws_focus_10.py
 
-print(result.to_string(index=False))
-print("\n--- BILLED COST VS EFFECTIVE COST ---")
+Automated tests:
 
-result = con.execute("""
-    SELECT
-        COUNT(*) AS TotalRecords,
-        COUNT(*) FILTER (
-            WHERE BilledCost = EffectiveCost
-        ) AS MatchingRecords,
-        COUNT(*) FILTER (
-            WHERE BilledCost != EffectiveCost
-        ) AS MismatchedRecords
-    FROM aws_focus_staging
-""").fetchdf()
+    python -m unittest src.test_aws_normalization -v
 
-print(result.to_string(index=False))
-print("\n--- ROW-LEVEL SOURCE COST VALIDATION ---")
+The corrected scripts use the original 10,000-record CSV
+and do not access the shared DuckDB database.
+"""
 
-result = con.execute("""
-    SELECT
-        COUNT(*) AS ComparedRecords,
-        COUNT(*) FILTER (
-            WHERE source."lineItem/UnblendedCost"
-                  = normalized.BilledCost
-        ) AS MatchingCosts,
-        COUNT(*) FILTER (
-            WHERE source."lineItem/UnblendedCost"
-                  != normalized.BilledCost
-        ) AS MismatchedCosts
-    FROM aws_billing AS source
-    JOIN aws_focus_staging AS normalized
-      ON source."lineItem/ResourceId" = normalized.ResourceId
-""").fetchdf()
 
-print(result.to_string(index=False))
-print("\n--- RESOURCE ID UNIQUENESS CHECK ---")
+def main():
+    raise RuntimeError(
+        "This script is superseded. "
+        "Use src/validate_aws_focus_10.py instead."
+    )
 
-result = con.execute("""
-    SELECT
-        (SELECT COUNT(*) FROM aws_billing)
-            AS SourceRecords,
-        (SELECT COUNT(DISTINCT "lineItem/ResourceId")
-         FROM aws_billing) AS UniqueSourceResources,
-        (SELECT COUNT(*) FROM aws_focus_staging)
-            AS NormalizedRecords,
-        (SELECT COUNT(DISTINCT ResourceId)
-         FROM aws_focus_staging) AS UniqueNormalizedResources
-""").fetchdf()
 
-print(result.to_string(index=False))
-
-con.close()
+if __name__ == "__main__":
+    main()

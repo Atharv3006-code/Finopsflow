@@ -1,79 +1,121 @@
-# AWS CUR to FOCUS 1.5 Column Mapping
+# AWS CUR to FOCUS 1.0 Column Mapping
 
 ## 1. Objective
-This document defines the proposed mapping between the synthetic AWS Cost and Usage Report (CUR) dataset and the FinOps Open Cost and Usage Specification (FOCUS) 1.5 format.
+
+This document describes the evidence-based mapping between the synthetic AWS Cost and Usage Report (CUR) dataset and the FinOps Open Cost and Usage Specification (FOCUS) 1.0.
+
+The objective is to map only semantically valid fields, preserve original AWS data, and document unavailable mandatory FOCUS fields without generating fabricated values.
 
 ## 2. Source Dataset
+
 - Dataset: Synthetic AWS CUR
-- Records: 1,000,000
+- Records: 10,000
 - Source columns: 13
 - Billing period: November 2026
 - Data type: Synthetic / Mock
+- Source file: `data/aws/aws_cur_mock_10000_backup.csv`
 
-## 3. AWS-to-FOCUS Column Mapping
+The original source dataset must remain unchanged.
 
-| AWS CUR Source Column | FOCUS Target Column | Mapping Logic | Status |
-|---|---|---|---|
-| bill/BillingPeriodStartDate | BillingPeriodStart | Convert to timestamp | Proposed |
-| bill/BillingPeriodEndDate | BillingPeriodEnd | Convert to timestamp | Proposed |
-| lineItem/UsageAccountId | SubAccountId | Map AWS usage account ID | Pending hierarchy confirmation |
-| lineItem/ProductCode | ServiceName | Map service code to readable service name | Proposed |
-| lineItem/LineItemType | ChargeCategory | Convert AWS line item type to FOCUS category | Proposed |
-| lineItem/UsageAmount | ConsumedQuantity | Map numeric usage amount | Unit missing |
-| lineItem/UnblendedCost | BilledCost | Map usage cost under synthetic-data assumptions | Conditional |
-| lineItem/UnblendedCost | EffectiveCost | Map usage cost under synthetic-data assumptions | Conditional |
-| product/region | RegionId | Preserve AWS region identifier | Proposed |
-| lineItem/ResourceId | ResourceId | Preserve resource identifier | Proposed |
-| lineItem/UsageType | SkuMeter | Requires semantic validation | Pending |
-| lineItem/Operation | ChargeDescription | Preserve operation description | Proposed |
-| lineItem/UnblendedRate | No confirmed target | Retain as source metadata until validated | Pending |
+## 3. Source Data Quality Findings
 
-## 4. Required FOCUS Fields Not Available in Source
+| Validation | Result |
+|---|---:|
+| Total records | 10,000 |
+| Source columns | 13 |
+| Columns containing NULL values | 0 |
+| Exact duplicate records | 0 |
+| Unique ResourceIds | 9,993 |
+| Records with repeated ResourceIds | 14 |
+| Line item types | Usage only |
+| AWS product codes | 5 |
+| ProductCode matches servicecode | Yes |
 
-The following fields need additional data or an approved derivation:
+Repeated ResourceIds represent different billing records and must not be treated as duplicate records.
 
+## 4. AWS-to-FOCUS 1.0 Mapping
+
+| AWS CUR Source Column | FOCUS 1.0 Target | Mapping Decision |
+|---|---|---|
+| bill/BillingPeriodStartDate | BillingPeriodStart | Valid; preserve inclusive billing-period start |
+| bill/BillingPeriodEndDate | BillingPeriodEnd | Valid; preserve exclusive billing-period end |
+| lineItem/LineItemType | ChargeCategory | Map observed Usage records to Usage |
+| product/region | RegionId | Valid; preserve provider region identifier |
+| lineItem/ResourceId | ResourceId | Valid; preserve resource identifier; duplicates allowed |
+| lineItem/UsageAmount | ConsumedQuantity | Not mapped; consumed unit is unavailable |
+| lineItem/UsageAccountId | No confirmed target | Retain as AwsUsageAccountId; account hierarchy is unknown |
+| lineItem/ProductCode | No confirmed target | Retain as AwsProductCode |
+| product/servicecode | No confirmed target | Retain as AwsServiceCode |
+| lineItem/UsageType | No confirmed target | Retain as AwsUsageType |
+| lineItem/Operation | No confirmed target | Retain as AwsOperation |
+| lineItem/UnblendedRate | No confirmed target | Retain as AwsUnblendedRate |
+| lineItem/UnblendedCost | No confirmed target | Retain as AwsUnblendedCost; do not map to BilledCost or EffectiveCost |
+
+## 5. Unavailable Mandatory FOCUS Fields
+
+The source dataset does not provide sufficient evidence to populate the following mandatory FOCUS 1.0 fields:
+
+- BilledCost
+- EffectiveCost
 - BillingAccountId
 - BillingAccountName
 - BillingCurrency
-- SubAccountName
-- ConsumedUnit
 - ChargePeriodStart
 - ChargePeriodEnd
-- ListCost
 - ContractedCost
+- InvoiceIssuer
+- Provider
+- Publisher
+- ServiceCategory
+- ServiceName
 
-Do not populate missing fields with invented values.
+These fields must not be populated using invented or unsupported values.
 
-## 5. Transformation Rules
+Other fields requiring additional source information include ConsumedUnit and the billing account hierarchy.
 
-1. Convert billing period dates into the required FOCUS timestamp format.
-2. Preserve account IDs and resource IDs without changing their values.
-3. Map AWS service codes to readable service names using a controlled mapping.
-4. Map AWS line item types to valid FOCUS ChargeCategory values.
-5. Preserve usage quantities, but do not invent missing units.
-6. Use UnblendedCost for BilledCost only as a documented approximation for this synthetic dataset.
-7. EffectiveCost may equal BilledCost for the current usage-only mock dataset, subject to the team's approved assumptions.
-8. Retain source fields that do not have a confirmed FOCUS equivalent.
+The output must be described as a partially mapped FOCUS 1.0 staging dataset, not a fully FOCUS 1.0 compliant dataset.
 
-## 6. Data Quality Considerations
+## 6. Transformation Rules
 
-- Validate required FOCUS columns.
-- Check for null values in mandatory fields.
-- Validate numeric cost and quantity fields.
-- Check timestamp formats.
-- Verify account and service mappings.
-- Confirm that source and normalized record counts match.
-- Compare total AWS source cost with normalized cost.
+1. Preserve the original AWS source dataset.
+2. Convert billing-period dates to appropriate timestamp values.
+3. Map the observed AWS Usage line item type to FOCUS ChargeCategory Usage.
+4. Preserve the AWS region identifier in RegionId.
+5. Preserve ResourceId without assuming uniqueness.
+6. Preserve UsageAmount as AWS source metadata until its consumed unit is confirmed.
+7. Do not map UnblendedCost to BilledCost or EffectiveCost.
+8. Do not generate BillingCurrency, ChargePeriod dates, billing account hierarchy, or unavailable mandatory values.
+9. Retain original AWS-specific fields for traceability.
+10. Do not modify the shared DuckDB database during this correction.
 
+## 7. Validation Requirements
 
-## 7. Important Assumptions
+The corrected implementation must validate:
 
-- The current dataset contains synthetic usage-only records.
-- It does not represent a complete production AWS CUR export.
-- No unsupported billing hierarchy, currency, unit, or pricing information will be fabricated.
-- Final mappings must be reviewed against the official FOCUS specification and the team's common schema.
+- Source record count and normalized record count.
+- Required mapped fields and their data types.
+- NULL values in mapped fields.
+- Billing-period date validity.
+- ChargeCategory mapping.
+- RegionId and ResourceId preservation.
+- Exact duplicate source records.
+- Preservation of original AWS cost values.
+- Unavailable mandatory FOCUS fields.
 
-## 8. References
+ResourceId uniqueness must not be used as a duplicate-record validation requirement.
 
-- FOCUS 1.5 Specification: https://focus.finops.org/docs/specification/v1-5/
-- FOCUS Column Library: https://focus.finops.org/docs/column-library/
+Cost validation must not claim that AWS UnblendedCost equals FOCUS BilledCost or EffectiveCost.
+
+## 8. Limitations
+
+The dataset is synthetic and contains only usage-based AWS billing records.
+
+The source does not contain sufficient information to generate a fully FOCUS 1.0 compliant Cost and Usage dataset.
+
+Cost values, billing currency, charge periods, billing hierarchy, and service classifications must be obtained from reliable source information before completing the missing mappings.
+
+## 9. References
+
+- FOCUS 1.0 Specification: https://focus.finops.org/docs/specification/v1-0/
+- FOCUS 1.0 Column Definitions: https://focus.finops.org/docs/specification/v1-0/columns/
+- FOCUS 1.0 Changelog: https://focus.finops.org/docs/specification/v1-0/changelog/
