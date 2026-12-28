@@ -180,7 +180,7 @@ Cost fields require special attention.
 
 3\. Do not assume UnblendedCost and BilledCost have identical financial semantics.
 
-4\. Do not populate EffectiveCost directly from either source cost column without validating the applicable FOCUS definition and required adjustments.
+4\. For the current synthetic usage-only datasets only, map AWS UnblendedCost and Azure BilledCost to EffectiveCost under explicit provisional assumptions; do not treat these mappings as production provider-export equivalence.
 
 5\. Do not aggregate costs across different currencies without an approved currency conversion process.
 
@@ -188,7 +188,7 @@ Cost fields require special attention.
 
 
 
-EffectiveCost mapping remains pending further source-data and FOCUS semantic validation.
+EffectiveCost is implemented for the current synthetic datasets under the provisional assumptions above. The mapping must be revisited if commitment amortization, discounts, credits, taxes or other adjustments are added.
 
 
 
@@ -304,7 +304,7 @@ The integration architecture and proposed validation approach are documented.
 
 
 
-Implementation of normalization and integration scripts is planned for 24 December 2026.
+Normalization and integration scripts have been implemented. Local execution confirmed 10,000 AWS rows, 1,000,000 Azure rows, 1,010,000 unified rows, matching common schemas, provider validation, duplicate validation, and zero EffectiveCost nulls. AWS currency and several provider-specific date/account fields remain unavailable and are preserved as null rather than fabricated.
 
 
 
