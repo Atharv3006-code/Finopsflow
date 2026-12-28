@@ -9,7 +9,6 @@ from pathlib import Path
 import json
 
 import pandas as pd
-from pandas.api.types import is_numeric_dtype
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SOURCES = {
