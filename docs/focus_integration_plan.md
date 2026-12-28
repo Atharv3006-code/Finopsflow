@@ -94,7 +94,7 @@ The proposed common schema will contain the following fields:
 
 | ConsumedQuantity | Records the consumed quantity |
 
-| UsageUnit | Records the measurement unit |
+| ConsumedUnit | Records the measurement unit |
 
 | BillingPeriodStart | Start of billing period |
 
@@ -108,11 +108,13 @@ The proposed common schema will contain the following fields:
 
 | BilledCost | Reported billed cost |
 
-| EffectiveCost | Effective cost when valid source semantics are established |
+| EffectiveCost | Effective cost under validated or explicitly documented assumptions |
+| SourceCost | Preserves the original provider cost measure for traceability |
+| SourceCostType | Identifies the original source cost field |
 
 
 
-This is a proposed integration schema. Final column names, definitions, data types and required-field rules must be checked against the applicable FOCUS specification before implementation.
+The implemented project schema contains 17 columns: the common billing fields above plus SourceCost and SourceCostType for source-cost traceability. It is a FOCUS-aligned project subset, not a claim of full FOCUS specification compliance. Final column names, definitions, data types and required-field rules must be checked against the applicable FOCUS specification.
 
 
 
