@@ -75,6 +75,15 @@ def validate_data(df, aws_count, azure_count):
     if df.duplicated().any():
         raise ValueError("Duplicate records found!")
 
+    if "EffectiveCost" not in df.columns:
+        raise ValueError("EffectiveCost column is missing!")
+
+    effective_cost_nulls = df["EffectiveCost"].isna().sum()
+    if effective_cost_nulls > 0:
+        raise ValueError(
+            f"EffectiveCost contains {effective_cost_nulls} NULL values!"
+        )
+
     print("\nINTEGRATION VALIDATION")
     print("------------------------------")
 
@@ -83,6 +92,10 @@ def validate_data(df, aws_count, azure_count):
     print("Record count: PASSED")
     print("Provider validation: PASSED")
     print("Duplicate validation: PASSED")
+    print("EffectiveCost null validation: PASSED")
+
+    print("\\nEffectiveCost totals by provider:")
+    print(df.groupby("ProviderName")["EffectiveCost"].sum().round(2))
 
     print("\nProvider distribution:")
     print(df["ProviderName"].value_counts())
