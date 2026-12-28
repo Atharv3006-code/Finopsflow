@@ -66,11 +66,30 @@ SOURCE_MAPPINGS = {
 }
 
 
-def audit_source(provider: str, path: Path) -> dict:
+# These require an explicit transformation/crosswalk rather than a direct rename.
+TRANSFORMATION_MAPPINGS = {
+    "AWS": {
+        "ChargeCategory": {
+            "source": "lineItem/LineItemType",
+            "rule": "Translate source line-item types to FOCUS ChargeCategory; validate all observed values.",
+        },
+    },
+    "Microsoft": {},
+}
+
+# Dataset provenance can be a candidate for Provider, but must be semantically reviewed.
+CONSTANT_CANDIDATES = {
+    "AWS": {"Provider": "AWS (source dataset identity; validate Provider semantics)"},
+    "Microsoft": {},
+}
+
+
+def audit_source(provider: str, path: Path):
     if not path.exists():
         return {"provider": provider, "file": str(path), "status": "FILE_NOT_FOUND"}
 
-    source_columns = set(pd.read_csv(path, nrows=0).columns)
+    source_column_list = list(pd.read_csv(path, nrows=0).columns)
+    source_columns = set(source_column_list)
     candidates = SOURCE_MAPPINGS[provider]
     mapped = {
         target: source for target, source in candidates.items()
@@ -80,19 +99,40 @@ def audit_source(provider: str, path: Path) -> dict:
         target: source for target, source in candidates.items()
         if source not in source_columns
     }
-    supported_mandatory = sorted(set(mapped).intersection(MANDATORY_COLUMNS))
-    unsupported_mandatory = sorted(set(MANDATORY_COLUMNS) - set(supported_mandatory))
+
+    transformations = TRANSFORMATION_MAPPINGS[provider]
+    transformations_found = {
+        target: details for target, details in transformations.items()
+        if details["source"] in source_columns
+    }
+    transformations_missing = {
+        target: details for target, details in transformations.items()
+        if details["source"] not in source_columns
+    }
+    constants = CONSTANT_CANDIDATES[provider]
+
+    direct_mandatory = sorted(set(mapped).intersection(MANDATORY_COLUMNS))
+    transformed_mandatory = sorted(set(transformations_found).intersection(MANDATORY_COLUMNS))
+    constant_mandatory = sorted(set(constants).intersection(MANDATORY_COLUMNS))
+    any_candidate = set(direct_mandatory) | set(transformed_mandatory) | set(constant_mandatory)
+    without_configured_candidate = sorted(set(MANDATORY_COLUMNS) - any_candidate)
 
     return {
         "provider": provider,
         "file": str(path),
         "status": "AUDITED",
         "source_column_count": len(source_columns),
+        "source_columns": source_column_list,
         "focus_1_0_column_count": len(FOCUS_10_COLUMNS),
         "candidate_direct_mappings_found": mapped,
         "candidate_source_fields_not_found": missing_source_fields,
-        "mandatory_columns_with_candidate_source_fields": supported_mandatory,
-        "mandatory_columns_without_candidate_source_fields": unsupported_mandatory,
+        "candidate_transformation_mappings_found": transformations_found,
+        "candidate_transformation_source_fields_not_found": transformations_missing,
+        "candidate_constant_mappings": constants,
+        "mandatory_columns_with_direct_candidates": direct_mandatory,
+        "mandatory_columns_with_transformation_candidates": transformed_mandatory,
+        "mandatory_columns_with_constant_candidates": constant_mandatory,
+        "mandatory_columns_without_configured_candidates": without_configured_candidate,
         "conformance": "NOT_ESTABLISHED",
     }
 
@@ -107,8 +147,8 @@ def main():
         "results": results,
         "warning": (
             "This is a source-header gap audit, not an official FOCUS Validator. "
-            "Candidate mappings need semantic and value-level verification. "
-            "No missing values are synthesized."
+            "Candidate lists are configured possibilities, not an exhaustive proof of source absence. "
+            "Mappings need semantic and value-level verification. No missing values are synthesized."
         ),
     }
     output = BASE_DIR / "data" / "processed" / "focus_10_source_audit.json"
