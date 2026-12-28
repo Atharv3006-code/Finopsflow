@@ -51,6 +51,7 @@ SOURCE_MAPPINGS = {
         "ChargePeriodEnd": "lineItem/UsageEndDate",
     },
     "Microsoft": {
+        "Provider": "ProviderName",
         "BillingAccountId": "BillingAccountId",
         "SubAccountId": "SubAccountId",
         "ServiceName": "ServiceName",
