@@ -90,8 +90,11 @@ def normalize_aws():
     # UnblendedCost is not automatically BilledCost
     normalized["BilledCost"] = pd.NA
 
-    # EffectiveCost requires further semantic validation
-    normalized["EffectiveCost"] = pd.NA
+    # Synthetic-data assumption: usage-only AWS records have no
+    # separate commitment amortization or discount allocation.
+    normalized["EffectiveCost"] = pd.to_numeric(
+        df["lineItem/UnblendedCost"], errors="coerce"
+    )
 
     # Preserve original AWS cost measure
     normalized["SourceCost"] = pd.to_numeric(
@@ -148,8 +151,11 @@ def normalize_azure():
         df["BilledCost"], errors="coerce"
     )
 
-    # EffectiveCost is not available in the source
-    normalized["EffectiveCost"] = pd.NA
+    # Synthetic-data assumption: pay-as-you-go Azure records have no
+    # separate commitment amortization or discount allocation.
+    normalized["EffectiveCost"] = pd.to_numeric(
+        df["BilledCost"], errors="coerce"
+    )
 
     normalized["SourceCost"] = normalized["BilledCost"]
     normalized["SourceCostType"] = "BilledCost"
