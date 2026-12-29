@@ -83,3 +83,43 @@ The dataset is heavily dominated by AWS records.
 ## 8. Project Relevance
 
 This dataset will be used to develop the FinOpsFlow cloud cost intelligence pipeline, including billing data ingestion, data cleaning, cloud cost analysis, resource-level analysis, and dashboard development.
+
+## 9. Dataset Source and Provenance
+
+FinOpsFlow uses three distinct datasets for development and validation.
+
+### 9.1 FOCUS Sample Billing Dataset
+
+- File: `data/billing.csv`
+- Records: 100,000
+- Columns: 44
+- Purpose: Reference billing dataset for common-schema analysis and validation.
+- Original raw dataset is preserved.
+
+### 9.2 AWS Billing Dataset
+
+- File: `data/aws/aws_cur_mock.csv`
+- Owner: Priyanka
+- Source: Internally generated using a Python mock-data generator.
+- Generator: `src/generate_aws_cur.py`
+- Data Type: Synthetic / Mock
+- Purpose: AWS billing ingestion, validation and FOCUS mapping.
+- Note: This dataset does not represent actual AWS customer billing records.
+
+### 9.3 Azure Billing Dataset
+
+- File: `data/raw/azure_billing_1m.csv`
+- Owner: Vishnu
+- Source: Internally generated using a Python mock-data generator.
+- Generator: `src/generate_azure_mock_data.py`
+- Data Type: Synthetic / Mock
+- Purpose: Azure billing ingestion, validation and FOCUS mapping.
+- Note: This dataset does not represent actual Azure customer billing records.
+
+### 9.4 Data Provenance Notes
+
+- AWS and Azure mock datasets were generated programmatically by team members.
+- No verified external download source is currently documented for these two datasets.
+- Synthetic records must not be represented as real customer billing data.
+- Source cost fields must not automatically be treated as FOCUS EffectiveCost.
+- Original input datasets must remain unchanged during normalization and validation.
