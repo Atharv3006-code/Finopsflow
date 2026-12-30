@@ -6,13 +6,13 @@
     "lineItem/ResourceId" as ResourceId,
     "product/region" as RegionName,
     cast(null as varchar) as BillingCurrency,
-    "lineItem/UnblendedCost" as BilledCost,
-    "lineItem/UnblendedCost" as EffectiveCost,
+    cast(null as double) as BilledCost,
+    cast(null as double) as EffectiveCost,
     "lineItem/UsageAmount" as UsageQuantity,
     cast(null as varchar) as UsageUnit,
     cast("bill/BillingPeriodStartDate" as timestamp) as ChargePeriodStart,
     cast("bill/BillingPeriodEndDate" as timestamp) as ChargePeriodEnd,
-    "product/servicecode" as ServiceCategory,
+    cast(null as varchar) as ServiceCategory,
     "lineItem/LineItemType" as ChargeCategory,
     cast(null as varchar) as ChargeClass
 from {{ source('finopsflow', 'aws_billing') }}
