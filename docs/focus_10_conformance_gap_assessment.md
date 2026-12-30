@@ -25,12 +25,17 @@ The new `src/focus_10_conformance_audit.py` checks whether candidate source fiel
 
 The audit does not synthesize data and does not replace the official FOCUS Validator.
 
-## 4. Cost semantics
+## 4. Cost semantics and interim normalization
 
-- AWS UnblendedCost is not automatically equivalent to FOCUS BilledCost or EffectiveCost.
-- Azure BilledCost is not automatically equivalent to EffectiveCost.
-- Billing-period and charge-period timestamps must not be substituted.
-- Missing billing account, currency, invoice issuer, pricing, or other required information must not be guessed.
+The Week 2 normalization pipeline now produces a 17-column common analytics structure. To make the synthetic sample usable for integration testing, it applies explicitly declared assumptions:
+
+- AWS: the current mock input contains Usage line items only. For this sample, `UnblendedCost` is retained as `SourceCost` and used as interim `BilledCost` and estimated `EffectiveCost`. `USD` is an explicit project-level synthetic assumption because the source has no currency field.
+- Azure: source `BilledCost` is retained as `SourceCost` and used as interim estimated `EffectiveCost`, under a no-separate-discount/amortization assumption.
+- These estimates are not provider-reported FOCUS values and are not accepted as proof of semantic equivalence.
+- The exact assumptions and warnings are written to `data/processed/focus_normalization_assumptions.json` when the normalization script runs.
+- Billing-period and charge-period timestamps must not be substituted. Missing billing account, invoice issuer, pricing, or other required information must not be guessed.
+
+The unified dataset's populated cost fields therefore support pipeline/integration testing only. They do not close the official FOCUS conformance gaps.
 
 ## 5. Completion criteria
 
