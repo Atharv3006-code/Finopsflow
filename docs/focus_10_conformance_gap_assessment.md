@@ -110,3 +110,15 @@ The machine-readable results are written locally by the audit to:
 - `data/processed/focus_10_mandatory_field_matrix.csv`
 
 **Audit conclusion: the mandatory-field evidence audit completed successfully; FOCUS 1.0 conformance remains NOT ESTABLISHED.** The remaining gaps require better source data or independently validated derivations. Do not fill them with guessed values.
+
+
+### 7.3 Implementation update — verified ChargeCategory carried into staging
+
+The verified AWS mapping is now applied by `src/focus_normalization.py` instead of existing only in the audit report:
+
+- Added `ChargeCategory` to the shared normalized staging schema.
+- AWS maps `lineItem/LineItemType` through the explicit `Usage → Usage` crosswalk and fails normalization if any row is null or unmapped.
+- Azure `ChargeCategory` remains null because its current source does not provide explicit category evidence or a validated crosswalk.
+- `src/unify_billing_data.py` now checks observed categories against the FOCUS 1.0 allowed set, requires every AWS row in this Usage-only sample to have `ChargeCategory=Usage`, and reports Azure nulls rather than fabricating categories.
+
+This is a real field-level implementation improvement in the 18-column interim analytics staging schema. It does not turn the staging dataset into a complete 43-column FOCUS 1.0 dataset and does not change the overall conformance result: **NOT ESTABLISHED**.
