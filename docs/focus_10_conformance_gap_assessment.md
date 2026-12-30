@@ -50,7 +50,7 @@ The unified dataset's populated cost fields therefore support pipeline/integrati
 
 **FOCUS 1.0 is the project target. Source-header audit is prepared. Full conformance is not yet established.**
 
-The previous 17-column output remains an interim analytics structure only.
+The current 18-column output remains an interim analytics staging structure only; it is not a complete 43-column FOCUS 1.0 dataset.
 
 ## 7. Mandatory-field evidence audit — 30 December 2026
 
@@ -68,7 +68,7 @@ The audit uses four conservative statuses:
 
 The audit deliberately does not equate AWS `UsageAmount` with FOCUS `PricingQuantity`, Azure `UsageUnit` with FOCUS `PricingUnit`, or charge-period timestamps with billing-period boundaries. It also keeps AWS synthetic USD and both providers' interim EffectiveCost estimates visibly classified as project assumptions.
 
-**This is a gap/evidence register, not a validator.** Candidate fields must still be reviewed against FOCUS definitions, conditional requirements, allowed values and dataset-level rules. The current 17-column unified output remains an interim analytics structure; FOCUS 1.0 conformance is **NOT ESTABLISHED**.
+**This is a gap/evidence register, not a validator.** Candidate fields must still be reviewed against FOCUS definitions, conditional requirements, allowed values and dataset-level rules. The current 18-column unified output remains an interim analytics staging structure; FOCUS 1.0 conformance is **NOT ESTABLISHED**.
 
 ### 7.1 Verified narrow transformation — AWS ChargeCategory
 
