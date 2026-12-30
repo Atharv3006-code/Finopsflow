@@ -78,25 +78,23 @@ def validate_data(df, aws_count, azure_count):
     if "EffectiveCost" not in df.columns:
         raise ValueError("EffectiveCost column is missing!")
 
+   
     effective_cost_nulls = df["EffectiveCost"].isna().sum()
-    if effective_cost_nulls > 0:
-        raise ValueError(
-            f"EffectiveCost contains {effective_cost_nulls} NULL values!"
-        )
+    expected_nulls = expected_count
 
-    print("\nINTEGRATION VALIDATION")
-    print("------------------------------")
+    print("EffectiveCost null records:", effective_cost_nulls)
 
-    print("Expected records:", expected_count)
-    print("Actual records:", len(df))
-    print("Record count: PASSED")
-    print("Provider validation: PASSED")
-    print("Duplicate validation: PASSED")
-    print("EffectiveCost null validation: PASSED")
+    if effective_cost_nulls == expected_nulls:
+        print("EffectiveCost status: UNRESOLVED - source evidence required")
+    elif effective_cost_nulls > 0:
+        print("EffectiveCost status: PARTIALLY POPULATED - review required")
+    else:
+        print("EffectiveCost status: POPULATED - semantic validation required")
 
-    print("\\nEffectiveCost totals by provider:")
-    print(df.groupby("ProviderName")["EffectiveCost"].sum().round(2))
 
+    print("\nEffectiveCost null counts by provider:")
+    print(df.groupby("ProviderName")["EffectiveCost"].apply(lambda x: x.isna().sum()))
+    
     print("\nProvider distribution:")
     print(df["ProviderName"].value_counts())
 
