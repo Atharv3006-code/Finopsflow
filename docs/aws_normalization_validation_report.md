@@ -90,41 +90,42 @@ The integration output contains these columns in the expected order:
 
 AWS billing-period start and end dates are retained in the source metadata. They are not treated as charge-period timestamps.
 
+
 ## 7. Validation Results
 
-The updated validation script completed all 29 checks successfully.
+The updated validation script completed all 29 checks successfully, including structural, data integrity, data type, date, numeric, mapping, and unsupported-field validations.
 
 | No. | Validation Check | Result |
 |---:|---|---|
 | 1 | Canonical source file exists | PASS |
 | 2 | Integration output file exists | PASS |
 | 3 | AWS metadata file exists | PASS |
-| 4 | Source has exactly 13 expected columns | PASS |
-| 5 | Canonical source has 1,000,000 records | PASS |
+| 4 | Source has exactly 13 expected columns in the correct order | PASS |
+| 5 | Source contains 1,000,000 records | PASS |
 | 6 | Source contains no missing or empty values | PASS |
 | 7 | Source contains no exact duplicate records | PASS |
-| 8 | Integration output has exactly 18 expected columns | PASS |
-| 9 | Integration output row count matches source | PASS |
-| 10 | Metadata contains all 13 original source columns | PASS |
+| 8 | Output has exactly 18 expected columns in the correct order | PASS |
+| 9 | Output row count matches source | PASS |
+| 10 | Metadata contains all 13 original source columns in the correct order | PASS |
 | 11 | Metadata row count matches source | PASS |
 | 12 | Metadata preserves the complete source dataset | PASS |
-| 13 | ProviderName is AWS for every record | PASS |
-| 14 | ResourceId is preserved | PASS |
-| 15 | RegionId is preserved | PASS |
-| 16 | ChargeCategory is Usage for every record | PASS |
-| 17 | ChargeCategory contains only supported Usage values | PASS |
-| 18 | BillingAccountId remains empty | PASS |
-| 19 | SubAccountId remains empty | PASS |
-| 20 | ServiceName remains empty | PASS |
-| 21 | RegionName remains empty | PASS |
-| 22 | ConsumedQuantity remains empty | PASS |
-| 23 | ConsumedUnit remains empty | PASS |
-| 24 | BillingCurrency remains empty | PASS |
-| 25 | BilledCost remains empty | PASS |
-| 26 | ChargePeriodStart and ChargePeriodEnd remain empty | PASS |
-| 27 | EffectiveCost remains empty | PASS |
-| 28 | ServiceCategory remains empty | PASS |
-| 29 | BillingAccountName and SubAccountName remain empty | PASS |
+| 13 | Source columns are loaded as strings | PASS |
+| 14 | Output columns are loaded as strings | PASS |
+| 15 | Billing period start dates are valid | PASS |
+| 16 | Billing period end dates are valid | PASS |
+| 17 | Billing period start dates precede end dates | PASS |
+| 18 | UsageAmount contains valid numeric values | PASS |
+| 19 | UnblendedRate contains valid numeric values | PASS |
+| 20 | UnblendedCost contains valid numeric values | PASS |
+| 21 | Numeric source values are preserved in metadata | PASS |
+| 22 | ProviderName is AWS for every record | PASS |
+| 23 | ResourceId is preserved | PASS |
+| 24 | RegionId is preserved | PASS |
+| 25 | ChargeCategory is Usage for every record | PASS |
+| 26 | Account IDs and account names remain empty | PASS |
+| 27 | Service name and service category remain empty | PASS |
+| 28 | Region name, consumption quantity/unit and currency remain empty | PASS |
+| 29 | BilledCost, EffectiveCost and charge period fields remain empty | PASS |
 
 ### Validation Summary
 
@@ -136,6 +137,9 @@ The updated validation script completed all 29 checks successfully.
 - Output columns: 18
 
 **Execution result: ALL 29 VALIDATION CHECKS PASSED.**
+
+Additional validation confirms that billing-period dates are parseable and correctly ordered, numeric source fields contain valid values, and original numeric values are preserved in the metadata output.
+
 
 ## 8. Data Preservation and Limitations
 

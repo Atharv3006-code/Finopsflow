@@ -1,6 +1,6 @@
 
-from pathlib import Path
 import pandas as pd
+from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
@@ -25,143 +25,187 @@ EXPECTED_SOURCE_COLUMNS = [
 ]
 
 EXPECTED_OUTPUT_COLUMNS = [
-    "BillingAccountId",
-    "SubAccountId",
-    "ProviderName",
-    "ServiceName",
-    "ResourceId",
-    "RegionName",
-    "ConsumedQuantity",
-    "ConsumedUnit",
-    "BillingCurrency",
-    "BilledCost",
-    "ChargePeriodStart",
-    "ChargePeriodEnd",
-    "EffectiveCost",
-    "ServiceCategory",
-    "ChargeCategory",
-    "BillingAccountName",
-    "SubAccountName",
-    "RegionId",
+    "BillingAccountId", "SubAccountId", "ProviderName",
+    "ServiceName", "ResourceId", "RegionName",
+    "ConsumedQuantity", "ConsumedUnit", "BillingCurrency",
+    "BilledCost", "ChargePeriodStart", "ChargePeriodEnd",
+    "EffectiveCost", "ServiceCategory", "ChargeCategory",
+    "BillingAccountName", "SubAccountName", "RegionId"
 ]
 
-UNSUPPORTED_COLUMNS = [
-    "BillingAccountId",
-    "SubAccountId",
-    "ServiceName",
-    "RegionName",
-    "ConsumedQuantity",
-    "ConsumedUnit",
-    "BillingCurrency",
-    "BilledCost",
-    "ChargePeriodStart",
-    "ChargePeriodEnd",
-    "EffectiveCost",
-    "ServiceCategory",
-    "BillingAccountName",
-    "SubAccountName",
+checks = []
+
+
+def add_check(description, condition):
+    checks.append((description, bool(condition)))
+
+
+def all_empty(df, columns):
+    return all(
+        (df[column] == "").all()
+        for column in columns
+    )
+
+
+print("\n===== AWS FOCUS 1.0 INTEGRATION VALIDATION =====")
+
+# 1–3: File existence
+add_check("Canonical source file exists", SOURCE_FILE.exists())
+add_check("Integration output file exists", OUTPUT_FILE.exists())
+add_check("AWS metadata file exists", METADATA_FILE.exists())
+
+if not all(path.exists() for path in [SOURCE_FILE, OUTPUT_FILE, METADATA_FILE]):
+    for i, (description, passed) in enumerate(checks, 1):
+        print(f"{i:02}. {description}: {'PASS' if passed else 'FAIL'}")
+    raise SystemExit("Required file missing. Validation stopped.")
+
+# Load every CSV column as text to preserve original values.
+source = pd.read_csv(SOURCE_FILE, dtype=str, keep_default_na=False)
+output = pd.read_csv(OUTPUT_FILE, dtype=str, keep_default_na=False)
+metadata = pd.read_csv(METADATA_FILE, dtype=str, keep_default_na=False)
+
+# 4–12: Structure and source integrity
+add_check("Source has exactly 13 expected columns",
+          source.columns.tolist() == EXPECTED_SOURCE_COLUMNS)
+
+add_check("Source has 1,000,000 records", len(source) == 1_000_000)
+
+add_check("Source contains no missing or empty values",
+          not source.eq("").any().any())
+
+add_check("Source contains no exact duplicate records",
+          not source.duplicated().any())
+
+add_check("Output has exactly 18 expected columns",
+          output.columns.tolist() == EXPECTED_OUTPUT_COLUMNS)
+
+add_check("Output row count matches source",
+          len(output) == len(source))
+
+add_check("Metadata contains all 13 original source columns",
+          metadata.columns.tolist() == EXPECTED_SOURCE_COLUMNS)
+
+add_check("Metadata row count matches source",
+          len(metadata) == len(source))
+
+add_check("Metadata preserves complete source dataset",
+          metadata.equals(source))
+
+# 13–14: Data types
+add_check("Source columns are loaded as strings",
+          all(dtype == object for dtype in source.dtypes))
+
+add_check("Output columns are loaded as strings",
+          all(dtype == object for dtype in output.dtypes))
+
+# 15–17: Date validation
+start_dates = pd.to_datetime(
+    source["bill/BillingPeriodStartDate"], errors="coerce"
+)
+end_dates = pd.to_datetime(
+    source["bill/BillingPeriodEndDate"], errors="coerce"
+)
+
+add_check("Billing period start dates are valid",
+          start_dates.notna().all())
+
+add_check("Billing period end dates are valid",
+          end_dates.notna().all())
+
+add_check("Billing period start dates precede end dates",
+          (start_dates < end_dates).all())
+
+# 18–21: Numeric validation and preservation
+numeric_columns = [
+    "lineItem/UsageAmount",
+    "lineItem/UnblendedRate",
+    "lineItem/UnblendedCost",
 ]
 
+numeric_values = {
+    column: pd.to_numeric(source[column], errors="coerce")
+    for column in numeric_columns
+}
 
-def main():
-    for path in [SOURCE_FILE, OUTPUT_FILE, METADATA_FILE]:
-        if not path.is_file():
-            raise FileNotFoundError(f"Required file missing: {path}")
+for column, label in [
+    ("lineItem/UsageAmount", "UsageAmount"),
+    ("lineItem/UnblendedRate", "UnblendedRate"),
+    ("lineItem/UnblendedCost", "UnblendedCost"),
+]:
+    add_check(
+        f"{label} contains valid numeric values",
+        numeric_values[column].notna().all()
+    )
 
-    source = pd.read_csv(SOURCE_FILE, dtype=str, keep_default_na=False)
-    output = pd.read_csv(OUTPUT_FILE, dtype=str, keep_default_na=False)
-    metadata = pd.read_csv(METADATA_FILE, dtype=str, keep_default_na=False)
+add_check(
+    "Numeric source values are preserved in metadata",
+    all(
+        pd.to_numeric(source[column], errors="coerce").equals(
+            pd.to_numeric(metadata[column], errors="coerce")
+        )
+        for column in numeric_columns
+    )
+)
 
-    checks = []
+# 22–25: Supported mappings
+add_check("ProviderName is AWS for every record",
+          (output["ProviderName"] == "AWS").all())
 
-    def add_check(description, passed):
-        checks.append((description, bool(passed)))
+add_check("ResourceId is preserved",
+          output["ResourceId"].equals(source["lineItem/ResourceId"]))
 
-    # 1–12: File, schema, row-count and source-preservation checks
-    add_check("Canonical source file exists", SOURCE_FILE.is_file())
-    add_check("Integration output file exists", OUTPUT_FILE.is_file())
-    add_check("AWS metadata file exists", METADATA_FILE.is_file())
-    add_check("Source has exactly 13 expected columns",
-              list(source.columns) == EXPECTED_SOURCE_COLUMNS)
-    add_check("Canonical source has 1,000,000 records",
-              len(source) == 1_000_000)
-    add_check("Source contains no missing or empty values",
-              not source.eq("").any().any())
-    add_check("Source contains no exact duplicate records",
-              not source.duplicated().any())
-    add_check("Integration output has exactly 18 expected columns",
-              list(output.columns) == EXPECTED_OUTPUT_COLUMNS)
-    add_check("Integration output row count matches source",
-              len(output) == len(source))
-    add_check("Metadata contains all 13 original source columns",
-              list(metadata.columns) == EXPECTED_SOURCE_COLUMNS)
-    add_check("Metadata row count matches source",
-              len(metadata) == len(source))
-    add_check("Metadata preserves the complete source dataset",
-              metadata.equals(source))
+add_check("RegionId is preserved",
+          output["RegionId"].equals(source["product/region"]))
 
-    # 13–17: Supported field mapping checks
-    add_check("ProviderName is AWS for every record",
-              output["ProviderName"].eq("AWS").all())
-    add_check("ResourceId is preserved",
-              output["ResourceId"].equals(source["lineItem/ResourceId"]))
-    add_check("RegionId is preserved",
-              output["RegionId"].equals(source["product/region"]))
-    add_check("ChargeCategory is Usage for every record",
-              output["ChargeCategory"].eq("Usage").all())
-    add_check("ChargeCategory contains only supported Usage values",
-              set(output["ChargeCategory"].unique()) == {"Usage"})
+add_check("ChargeCategory is Usage for every record",
+          (output["ChargeCategory"] == "Usage").all())
 
-    # 18–29: Unsupported fields must remain empty.
-    # Grouped checks keep the total at exactly 29.
-    add_check("BillingAccountId remains empty",
-              output["BillingAccountId"].eq("").all())
-    add_check("SubAccountId remains empty",
-              output["SubAccountId"].eq("").all())
-    add_check("ServiceName remains empty",
-              output["ServiceName"].eq("").all())
-    add_check("RegionName remains empty",
-              output["RegionName"].eq("").all())
-    add_check("ConsumedQuantity remains empty",
-              output["ConsumedQuantity"].eq("").all())
-    add_check("ConsumedUnit remains empty",
-              output["ConsumedUnit"].eq("").all())
-    add_check("BillingCurrency remains empty",
-              output["BillingCurrency"].eq("").all())
-    add_check("BilledCost remains empty",
-              output["BilledCost"].eq("").all())
-    add_check("ChargePeriodStart and ChargePeriodEnd remain empty",
-              output["ChargePeriodStart"].eq("").all()
-              and output["ChargePeriodEnd"].eq("").all())
-    add_check("EffectiveCost remains empty",
-              output["EffectiveCost"].eq("").all())
-    add_check("ServiceCategory remains empty",
-              output["ServiceCategory"].eq("").all())
-    add_check("BillingAccountName, SubAccountName remain empty",
-              output["BillingAccountName"].eq("").all()
-              and output["SubAccountName"].eq("").all())
+# 26–29: Unsupported fields must remain empty
+add_check(
+    "Account IDs and account names remain empty",
+    all_empty(output, [
+        "BillingAccountId", "SubAccountId",
+        "BillingAccountName", "SubAccountName"
+    ])
+)
 
-    passed = sum(result for _, result in checks)
-    total = len(checks)
+add_check(
+    "Service name and service category remain empty",
+    all_empty(output, ["ServiceName", "ServiceCategory"])
+)
 
-    print("\n===== AWS FOCUS 1.0 INTEGRATION VALIDATION =====")
+add_check(
+    "Region name, consumption quantity/unit and currency remain empty",
+    all_empty(output, [
+        "RegionName", "ConsumedQuantity",
+        "ConsumedUnit", "BillingCurrency"
+    ])
+)
 
-    for number, (description, result) in enumerate(checks, start=1):
-        status = "PASS" if result else "FAIL"
-        print(f"{number:02d}. {description}: {status}")
+add_check(
+    "BilledCost, EffectiveCost and charge period fields remain empty",
+    all_empty(output, [
+        "BilledCost", "EffectiveCost",
+        "ChargePeriodStart", "ChargePeriodEnd"
+    ])
+)
 
-    print("\n===== VALIDATION SUMMARY =====")
-    print(f"Checks passed : {passed}/{total}")
-    print(f"Checks failed : {total - passed}/{total}")
-    print(f"Source records: {len(source):,}")
-    print(f"Output records: {len(output):,}")
-    print(f"Output columns: {len(output.columns)}")
+# Display results
+for i, (description, passed) in enumerate(checks, 1):
+    print(f"{i:02}. {description}: {'PASS' if passed else 'FAIL'}")
 
-    if passed != total:
-        raise SystemExit("VALIDATION FAILED. Review the failed checks.")
+passed_count = sum(passed for _, passed in checks)
+failed_count = len(checks) - passed_count
 
+print("\n===== VALIDATION SUMMARY =====")
+print(f"Checks passed : {passed_count}/{len(checks)}")
+print(f"Checks failed : {failed_count}/{len(checks)}")
+print(f"Source records: {len(source):,}")
+print(f"Output records: {len(output):,}")
+print(f"Output columns: {len(output.columns)}")
+
+if failed_count == 0 and len(checks) == 29:
     print("\nALL 29 VALIDATION CHECKS PASSED.")
-
-
-if __name__ == "__main__":
-    main()
+else:
+    print("\nVALIDATION FAILED. Review the failed checks.")
+    raise SystemExit(1)
