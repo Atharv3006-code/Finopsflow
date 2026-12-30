@@ -27,7 +27,7 @@ The audit does not synthesize data and does not replace the official FOCUS Valid
 
 ## 4. Cost semantics and interim normalization
 
-The Week 2 normalization pipeline now produces a 17-column common analytics structure. To make the synthetic sample usable for integration testing, it applies explicitly declared assumptions:
+The Week 2 normalization pipeline now produces a 18-column common analytics staging structure. To make the synthetic sample usable for integration testing, it applies explicitly declared assumptions:
 
 - AWS: the current mock input contains Usage line items only. For this sample, `UnblendedCost` is retained as `SourceCost` and used as interim `BilledCost` and estimated `EffectiveCost`. `USD` is an explicit project-level synthetic assumption because the source has no currency field.
 - Azure: source `BilledCost` is retained as `SourceCost` and used as interim estimated `EffectiveCost`, under a no-separate-discount/amortization assumption.
@@ -122,3 +122,36 @@ The verified AWS mapping is now applied by `src/focus_normalization.py` instead 
 - `src/unify_billing_data.py` now checks observed categories against the FOCUS 1.0 allowed set, requires every AWS row in this Usage-only sample to have `ChargeCategory=Usage`, and reports Azure nulls rather than fabricating categories.
 
 This is a real field-level implementation improvement in the 18-column interim analytics staging schema. It does not turn the staging dataset into a complete 43-column FOCUS 1.0 dataset and does not change the overall conformance result: **NOT ESTABLISHED**.
+
+
+## 8. Conditional and Recommended column evidence inventory — 30 December 2026
+
+Added `src/focus_10_conditional_applicability_audit.py` to inventory the 20 Conditional and 2 Recommended FOCUS 1.0 columns against the configured source-header candidates for AWS and Microsoft Azure.
+
+The audit writes:
+- `data/processed/focus_10_conditional_applicability_audit.json`
+- `data/processed/focus_10_conditional_applicability_matrix.csv`
+
+The audit intentionally separates three concepts:
+1. **Header evidence:** whether a configured candidate source field exists.
+2. **Applicability:** whether the feature/condition that triggers a Conditional column applies to the source records.
+3. **Semantic validation:** whether the source value satisfies the FOCUS column definition.
+
+Only the first concept is checked by this script. Applicability is recorded as `UNDETERMINED_REQUIRES_FEATURE_EVIDENCE`; semantic validation is `NOT_PERFORMED`. A missing header is not used to claim that a feature is not applicable, and a header match is not treated as a valid mapping. Commitment, pricing, SKU, resource, tag and other feature-specific requirements need provider/source evidence before they can be classified.
+
+The 20 Conditional columns are assessed separately from the 21 Mandatory columns. The two Recommended columns are inventoried separately and are not counted as mandatory gaps.
+
+## 9. Week 2 implementation and evidence status
+
+Completed implementation/documentation items:
+- AWS and Azure normalization into a shared 18-column interim analytics schema.
+- Explicit, machine-readable project assumptions for synthetic AWS currency and interim cost estimates.
+- Preservation of original source cost and source-cost type in the normalized outputs.
+- Unified schema, record-count, provider-count, duplicate, ChargeCategory and cost-field checks.
+- Full-dataset 21-field Mandatory evidence audit, including the verified AWS Usage-to-Usage ChargeCategory crosswalk.
+- Separate inventory of all 20 Conditional and 2 Recommended columns, with applicability conservatively left undetermined where feature evidence is not established.
+- Documentation of the remaining source evidence gaps and the limits of the current synthetic samples.
+
+Local execution is still required after pulling the latest branch to regenerate outputs and confirm that the current local datasets pass the current scripts. The Conditional audit is newly added and its generated JSON/CSV are not claimed as executed until the user runs it locally.
+
+**Week 2 status:** implementation and documentation work is prepared; final local regression run and team-member work review remain. **FOCUS 1.0 conformance remains NOT ESTABLISHED.** The current 18-column output is interim analytics staging, not a complete 43-column FOCUS 1.0 dataset.
