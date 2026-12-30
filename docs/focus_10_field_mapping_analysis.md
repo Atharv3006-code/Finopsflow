@@ -113,7 +113,7 @@ The AWS relationship `UsageAmount × UnblendedRate ≈ UnblendedCost` confirms i
 
 Azure's complete BilledCost values and USD currency are useful source evidence, but they do not derive EffectiveCost, ContractedCost or ListCost.
 
-The current normalization deliberately retains the original source cost measures in `SourceCost` / `SourceCostType` and leaves unverified FOCUS cost measures unresolved. This is an honest staging state, not a FOCUS-conformant final output.
+The current normalization retains original source cost measures in `SourceCost` / `SourceCostType`. For integration testing, it also populates interim `BilledCost` and estimated `EffectiveCost` under explicit project assumptions. Those populated values are not provider-verified FOCUS semantics and do not establish conformance. This is an interim staging state, not a FOCUS-conformant final output.
 
 ## 7. Corrections to the interpretation of the first audit
 
@@ -138,7 +138,7 @@ These counts are a result of the audit's current mapping dictionary, not a final
 
 **FOCUS 1.0 remains the only project target. Full conformance is not established.** Azure has stronger direct source candidates for account, currency, charge-period and billed-cost fields. AWS has candidates for billing period, service, resource, region, consumed quantity and subaccount, but important account, currency, charge-period and cost semantics remain unresolved.
 
-No original dataset or shared DuckDB has been modified by this analysis. No missing values have been fabricated. The 17-column unified file remains interim analytics staging only.
+No original dataset or shared DuckDB has been modified by this analysis. No missing values have been fabricated. The current 18-column unified file remains interim analytics staging only.
 
 
 ## 10. Superseding update — full-dataset mandatory-field audit, 30 December 2026
