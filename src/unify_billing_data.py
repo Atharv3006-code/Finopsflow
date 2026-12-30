@@ -81,9 +81,17 @@ def validate_data(df, aws_count, azure_count):
     if invalid_categories:
         raise ValueError(f"Invalid FOCUS ChargeCategory values: {invalid_categories}")
     print("Allowed observed values:", sorted(observed_categories))
+    aws_rows = df["ProviderName"].eq("AWS")
+    azure_rows = df["ProviderName"].eq("Microsoft")
+    aws_category_nulls = int(df.loc[aws_rows, "ChargeCategory"].isna().sum())
+    if aws_category_nulls:
+        raise ValueError(f"AWS ChargeCategory has {aws_category_nulls} null values despite verified source crosswalk.")
+    if df.loc[aws_rows, "ChargeCategory"].ne("Usage").any():
+        raise ValueError("AWS ChargeCategory must be Usage for this audited Usage-only sample.")
+    print("AWS rows with verified ChargeCategory=Usage:", int(aws_rows.sum()))
+    print("Azure rows with unavailable ChargeCategory left null:", int(df.loc[azure_rows, "ChargeCategory"].isna().sum()))
     print("Null ChargeCategory counts by provider:")
     print(df.groupby("ProviderName")["ChargeCategory"].apply(lambda values: int(values.isna().sum())).to_string())
-    print("AWS Usage mapping is populated; Azure remains null because source evidence is unavailable.")
 
     print("\nCost-field validation")
     print("------------------------------")
