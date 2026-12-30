@@ -69,3 +69,20 @@ The audit uses four conservative statuses:
 The audit deliberately does not equate AWS `UsageAmount` with FOCUS `PricingQuantity`, Azure `UsageUnit` with FOCUS `PricingUnit`, or charge-period timestamps with billing-period boundaries. It also keeps AWS synthetic USD and both providers' interim EffectiveCost estimates visibly classified as project assumptions.
 
 **This is a gap/evidence register, not a validator.** Candidate fields must still be reviewed against FOCUS definitions, conditional requirements, allowed values and dataset-level rules. The current 17-column unified output remains an interim analytics structure; FOCUS 1.0 conformance is **NOT ESTABLISHED**.
+
+### 7.1 Verified narrow transformation — AWS ChargeCategory
+
+The AWS source profile showed the mock dataset contains only `lineItem/LineItemType = Usage`. The mapping audit now checks every row's source value against an explicit crosswalk:
+
+| AWS source value | FOCUS 1.0 ChargeCategory |
+|---|---|
+| Usage | Usage |
+
+FOCUS 1.0 requires ChargeCategory to be non-null and one of: Usage, Purchase, Tax, Credit, or Adjustment. The current AWS mapping is accepted only when every observed source value is non-null and covered by the crosswalk. The script reports this separately as `VERIFIED_TRANSFORMATION`; it does not claim that the other mandatory fields or the dataset conform.
+
+Official FOCUS 1.0 references:
+- Charge Category: https://focus.finops.org/docs/specification/v1-0/columns/cost-and-usage/charge-category/
+- Pricing Quantity: https://focus.finops.org/docs/specification/v1-0/columns/cost-and-usage/pricing-quantity/
+- Contracted Cost: https://focus.finops.org/docs/specification/v1-0/columns/cost-and-usage/contracted-cost/
+
+PricingQuantity is distinct from ConsumedQuantity and must be based on the pricing unit. Therefore neither AWS UsageAmount nor Azure UsageQuantity is automatically copied into PricingQuantity. ContractedCost is a mandatory non-null cost metric; it cannot be populated merely by relabeling BilledCost without evidence of the required contracted-price semantics.
