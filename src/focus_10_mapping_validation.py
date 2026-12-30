@@ -1,8 +1,8 @@
 """Evidence-based FOCUS 1.0 mandatory-field gap audit.
 
-Reads source headers and evaluates an explicit, conservative mapping register.
-A candidate or project assumption is not treated as a verified FOCUS mapping.
-This is not the official FOCUS Validator and does not modify source data.
+Reads source headers and validates a narrowly supported AWS ChargeCategory
+crosswalk against observed source values. This is not the official FOCUS
+Validator and does not modify source data.
 """
 from pathlib import Path
 import json
@@ -17,7 +17,6 @@ SOURCES = {
 OUTPUT_JSON = BASE_DIR / "data" / "processed" / "focus_10_mapping_validation.json"
 OUTPUT_CSV = BASE_DIR / "data" / "processed" / "focus_10_mandatory_field_matrix.csv"
 
-# FOCUS 1.0 mandatory columns for Cost and Usage.
 MANDATORY_FIELDS = [
     "BilledCost", "BillingAccountId", "BillingAccountName", "BillingCurrency",
     "BillingPeriodEnd", "BillingPeriodStart", "ChargeCategory", "ChargeClass",
@@ -26,80 +25,99 @@ MANDATORY_FIELDS = [
     "Provider", "Publisher", "ServiceCategory", "ServiceName",
 ]
 
-# status values:
-# DIRECT_CANDIDATE: source field exists, but semantic equivalence needs validation.
-# TRANSFORMATION_CANDIDATE: source field exists, but an explicit crosswalk is needed.
-# PROJECT_ASSUMPTION: populated by a documented synthetic assumption, not source evidence.
-# NOT_AVAILABLE: no supported source field/derivation is present in the current input.
-# The source_field is checked against the actual CSV header before reporting.
+# Conservative mapping register. Candidate status never implies semantic proof.
 FIELD_REGISTER = {
     "AWS": {
         "BilledCost": ("PROJECT_ASSUMPTION", "lineItem/UnblendedCost",
-                       "Used only as an interim synthetic estimate for this Usage-only mock; not proven FOCUS BilledCost semantics."),
+                       "Interim synthetic estimate only; not proven FOCUS BilledCost semantics."),
         "BillingAccountId": ("NOT_AVAILABLE", None,
-                             "The source has UsageAccountId only; payer/billing-account identity cannot be derived safely."),
+                             "UsageAccountId alone does not establish payer/billing-account identity."),
         "BillingAccountName": ("NOT_AVAILABLE", None, "No billing account name field."),
-        "BillingCurrency": ("PROJECT_ASSUMPTION", None,
-                            "USD is a project-level synthetic assumption; the AWS source has no currency field."),
-        "BillingPeriodEnd": ("DIRECT_CANDIDATE", "bill/BillingPeriodEndDate",
-                             "Candidate date mapping; validate boundary/time-zone semantics."),
-        "BillingPeriodStart": ("DIRECT_CANDIDATE", "bill/BillingPeriodStartDate",
-                               "Candidate date mapping; validate boundary/time-zone semantics."),
-        "ChargeCategory": ("TRANSFORMATION_CANDIDATE", "lineItem/LineItemType",
-                           "Requires explicit source-value to FOCUS ChargeCategory crosswalk and allowed-value checks."),
+        "BillingCurrency": ("PROJECT_ASSUMPTION", None, "USD is a project-level synthetic assumption; source has no currency field."),
+        "BillingPeriodEnd": ("DIRECT_CANDIDATE", "bill/BillingPeriodEndDate", "Candidate date mapping; validate boundary/time-zone semantics."),
+        "BillingPeriodStart": ("DIRECT_CANDIDATE", "bill/BillingPeriodStartDate", "Candidate date mapping; validate boundary/time-zone semantics."),
+        "ChargeCategory": ("TRANSFORMATION_CANDIDATE", "lineItem/LineItemType", "Requires source-value crosswalk and allowed-value validation."),
         "ChargeClass": ("NOT_AVAILABLE", None, "No source field establishes correction/adjustment class."),
-        "ChargeDescription": ("TRANSFORMATION_CANDIDATE", "lineItem/UsageType",
-                              "UsageType may contribute descriptive text but is not accepted as a complete FOCUS description mapping."),
-        "ChargePeriodEnd": ("NOT_AVAILABLE", None, "No per-charge end timestamp in the 13-column source."),
-        "ChargePeriodStart": ("NOT_AVAILABLE", None, "No per-charge start timestamp in the 13-column source."),
+        "ChargeDescription": ("TRANSFORMATION_CANDIDATE", "lineItem/UsageType", "UsageType is descriptive evidence but is not accepted as a complete description without review."),
+        "ChargePeriodEnd": ("NOT_AVAILABLE", None, "No per-charge end timestamp in the source."),
+        "ChargePeriodStart": ("NOT_AVAILABLE", None, "No per-charge start timestamp in the source."),
         "ContractedCost": ("NOT_AVAILABLE", None, "No contracted-rate cost or equivalent pricing evidence."),
-        "EffectiveCost": ("PROJECT_ASSUMPTION", "lineItem/UnblendedCost",
-                          "Interim synthetic estimate only; no amortization/commitment evidence proves FOCUS EffectiveCost."),
+        "EffectiveCost": ("PROJECT_ASSUMPTION", "lineItem/UnblendedCost", "Interim synthetic estimate only; no commitment/amortization evidence proves FOCUS EffectiveCost."),
         "InvoiceIssuer": ("NOT_AVAILABLE", None, "No invoice issuer field."),
         "ListCost": ("NOT_AVAILABLE", None, "No list price/cost field."),
-        "PricingQuantity": ("NOT_AVAILABLE", None,
-                            "UsageAmount is consumed quantity; it is not assumed to be FOCUS PricingQuantity."),
+        "PricingQuantity": ("NOT_AVAILABLE", None, "UsageAmount is consumed quantity, not established as pricing quantity."),
         "PricingUnit": ("NOT_AVAILABLE", None, "No pricing unit field."),
-        "Provider": ("PROJECT_ASSUMPTION", None,
-                     "AWS is assigned from source-dataset identity; semantic mapping is not source-column evidence."),
-        "Publisher": ("NOT_AVAILABLE", None, "No publisher field or validated publisher crosswalk."),
+        "Provider": ("PROJECT_ASSUMPTION", None, "AWS assigned from dataset identity; not a source-column mapping."),
+        "Publisher": ("NOT_AVAILABLE", None, "No publisher field or validated crosswalk."),
         "ServiceCategory": ("NOT_AVAILABLE", None, "No service-category field or validated taxonomy crosswalk."),
-        "ServiceName": ("DIRECT_CANDIDATE", "product/servicecode",
-                        "Candidate service identifier/name mapping; semantic review remains required."),
+        "ServiceName": ("DIRECT_CANDIDATE", "product/servicecode", "Candidate service mapping; semantic review remains required."),
     },
     "Microsoft": {
-        "BilledCost": ("DIRECT_CANDIDATE", "BilledCost",
-                       "Source field exists; confirm exact FOCUS BilledCost scope and adjustment semantics."),
-        "BillingAccountId": ("DIRECT_CANDIDATE", "BillingAccountId",
-                             "Direct-name candidate; validate account identifier semantics."),
+        "BilledCost": ("DIRECT_CANDIDATE", "BilledCost", "Source field exists; confirm exact FOCUS BilledCost scope."),
+        "BillingAccountId": ("DIRECT_CANDIDATE", "BillingAccountId", "Direct-name candidate; validate identifier semantics."),
         "BillingAccountName": ("NOT_AVAILABLE", None, "No billing account name field."),
-        "BillingCurrency": ("DIRECT_CANDIDATE", "BillingCurrency",
-                            "Source currency is present; validate ISO currency format and row-level values."),
+        "BillingCurrency": ("DIRECT_CANDIDATE", "BillingCurrency", "Source currency exists; validate ISO format and row-level values."),
         "BillingPeriodEnd": ("NOT_AVAILABLE", None, "No billing-period end field; charge-period end is not interchangeable."),
         "BillingPeriodStart": ("NOT_AVAILABLE", None, "No billing-period start field; charge-period start is not interchangeable."),
         "ChargeCategory": ("NOT_AVAILABLE", None, "No explicit charge-category field or validated crosswalk."),
         "ChargeClass": ("NOT_AVAILABLE", None, "No source field establishes correction/adjustment class."),
         "ChargeDescription": ("NOT_AVAILABLE", None, "ServiceName is not assumed to be a complete charge description."),
-        "ChargePeriodEnd": ("DIRECT_CANDIDATE", "ChargePeriodEnd",
-                            "Direct-name candidate; validate timestamp format and interval semantics."),
-        "ChargePeriodStart": ("DIRECT_CANDIDATE", "ChargePeriodStart",
-                              "Direct-name candidate; validate timestamp format and interval semantics."),
+        "ChargePeriodEnd": ("DIRECT_CANDIDATE", "ChargePeriodEnd", "Direct-name candidate; validate timestamp and interval semantics."),
+        "ChargePeriodStart": ("DIRECT_CANDIDATE", "ChargePeriodStart", "Direct-name candidate; validate timestamp and interval semantics."),
         "ContractedCost": ("NOT_AVAILABLE", None, "No contracted-rate cost or equivalent pricing evidence."),
-        "EffectiveCost": ("PROJECT_ASSUMPTION", "BilledCost",
-                          "Interim no-adjustment estimate only; source has no discount/commitment amortization evidence."),
+        "EffectiveCost": ("PROJECT_ASSUMPTION", "BilledCost", "Interim no-adjustment estimate only; source has no discount/commitment evidence."),
         "InvoiceIssuer": ("NOT_AVAILABLE", None, "No invoice issuer field."),
         "ListCost": ("NOT_AVAILABLE", None, "No list price/cost field."),
-        "PricingQuantity": ("NOT_AVAILABLE", None,
-                            "UsageQuantity is consumed quantity; it is not assumed to be FOCUS PricingQuantity."),
-        "PricingUnit": ("NOT_AVAILABLE", None, "UsageUnit is not assumed to be FOCUS PricingUnit."),
-        "Provider": ("DIRECT_CANDIDATE", "ProviderName",
-                     "Candidate provider mapping; validate exact FOCUS Provider value semantics."),
-        "Publisher": ("NOT_AVAILABLE", None, "No publisher field or validated publisher crosswalk."),
+        "PricingQuantity": ("NOT_AVAILABLE", None, "UsageQuantity is consumed quantity, not established as pricing quantity."),
+        "PricingUnit": ("NOT_AVAILABLE", None, "UsageUnit is not established as FOCUS PricingUnit."),
+        "Provider": ("DIRECT_CANDIDATE", "ProviderName", "Candidate provider mapping; validate FOCUS Provider semantics."),
+        "Publisher": ("NOT_AVAILABLE", None, "No publisher field or validated crosswalk."),
         "ServiceCategory": ("NOT_AVAILABLE", None, "No service-category field or validated taxonomy crosswalk."),
-        "ServiceName": ("DIRECT_CANDIDATE", "ServiceName",
-                        "Direct-name candidate; validate FOCUS service naming semantics."),
+        "ServiceName": ("DIRECT_CANDIDATE", "ServiceName", "Direct-name candidate; validate FOCUS service naming semantics."),
     },
 }
+
+# FOCUS 1.0 ChargeCategory allowed values.
+FOCUS_CHARGE_CATEGORIES = {"Usage", "Purchase", "Tax", "Credit", "Adjustment"}
+AWS_CHARGE_CATEGORY_CROSSWALK = {
+    "Usage": "Usage",
+}
+
+
+def validate_aws_charge_category(path: Path) -> dict:
+    """Validate every observed AWS LineItemType against the explicit crosswalk."""
+    observed = set()
+    missing_values = 0
+    rows = 0
+    for chunk in pd.read_csv(path, usecols=["lineItem/LineItemType"], chunksize=100_000):
+        series = chunk["lineItem/LineItemType"]
+        rows += len(series)
+        missing_values += int(series.isna().sum())
+        observed.update(series.dropna().astype(str).unique())
+
+    unmapped = sorted(observed - set(AWS_CHARGE_CATEGORY_CROSSWALK))
+    mapped_values = {
+        source_value: AWS_CHARGE_CATEGORY_CROSSWALK[source_value]
+        for source_value in sorted(observed)
+        if source_value in AWS_CHARGE_CATEGORY_CROSSWALK
+    }
+    all_values_mapped = missing_values == 0 and not unmapped and bool(observed)
+
+    return {
+        "status": "VERIFIED_TRANSFORMATION" if all_values_mapped else "TRANSFORMATION_CANDIDATE",
+        "source_field": "lineItem/LineItemType",
+        "observed_source_values": sorted(observed),
+        "crosswalk": AWS_CHARGE_CATEGORY_CROSSWALK,
+        "mapped_values_observed": mapped_values,
+        "unmapped_source_values": unmapped,
+        "null_source_values": missing_values,
+        "rows_checked": rows,
+        "result": (
+            "All observed source values map to FOCUS allowed values."
+            if all_values_mapped else
+            "Crosswalk is incomplete or source values are null; review required."
+        ),
+    }
 
 
 def audit_source(provider: str, path: Path) -> dict:
@@ -108,37 +126,49 @@ def audit_source(provider: str, path: Path) -> dict:
 
     source_columns = list(pd.read_csv(path, nrows=0).columns)
     source_column_set = set(source_columns)
-    field_results = []
+    fields = []
 
     for field in MANDATORY_FIELDS:
-        declared_status, source_field, reason = FIELD_REGISTER[provider][field]
+        status, source_field, reason = FIELD_REGISTER[provider][field]
         if source_field and source_field not in source_column_set:
             status = "NOT_AVAILABLE"
-            reason = f"Configured evidence field '{source_field}' is absent from the actual source header. " + reason
-        else:
-            status = declared_status
-
-        field_results.append({
+            reason = f"Configured source field '{source_field}' is absent from the source header. " + reason
+        fields.append({
             "focus_field": field,
             "status": status,
             "source_field": source_field,
             "reason": reason,
         })
 
-    counts = {}
-    for item in field_results:
-        counts[item["status"]] = counts.get(item["status"], 0) + 1
+    transformation_evidence = {}
+    if provider == "AWS" and "lineItem/LineItemType" in source_column_set:
+        evidence = validate_aws_charge_category(path)
+        transformation_evidence["ChargeCategory"] = evidence
+        for field in fields:
+            if field["focus_field"] == "ChargeCategory":
+                field["status"] = evidence["status"]
+                field["reason"] = evidence["result"] + " This verifies only the ChargeCategory crosswalk for observed rows, not full FOCUS conformance."
+
+    status_counts = {}
+    for field in fields:
+        status_counts[field["status"]] = status_counts.get(field["status"], 0) + 1
+
+    # Count rows in a streaming pass without loading the full million-row file.
+    row_count = 0
+    for chunk in pd.read_csv(path, usecols=[source_columns[0]], chunksize=100_000):
+        row_count += len(chunk)
 
     return {
         "provider": provider,
         "status": "AUDITED",
         "file": str(path.relative_to(BASE_DIR)),
-        "source_row_count": int(sum(1 for _ in open(path, encoding="utf-8", errors="replace")) - 1),
+        "source_row_count": row_count,
         "source_column_count": len(source_columns),
         "source_columns": source_columns,
         "mandatory_field_count": len(MANDATORY_FIELDS),
-        "status_counts": counts,
-        "fields": field_results,
+        "status_counts": status_counts,
+        "fields": fields,
+        "transformation_evidence": transformation_evidence,
         "conformance": "NOT_ESTABLISHED",
     }
 
@@ -148,34 +178,34 @@ def main():
     report = {
         "specification": "FOCUS 1.0",
         "dataset": "Cost and Usage",
-        "audit_type": "Conservative mandatory-field evidence and gap register",
+        "audit_type": "Mandatory-field evidence and gap register",
         "mandatory_field_count": len(MANDATORY_FIELDS),
+        "focus_charge_category_allowed_values": sorted(FOCUS_CHARGE_CATEGORIES),
         "results": results,
         "conformance": "NOT_ESTABLISHED",
         "warning": (
-            "DIRECT_CANDIDATE and TRANSFORMATION_CANDIDATE are not verified mappings. "
-            "PROJECT_ASSUMPTION values are not provider source evidence. "
-            "NOT_AVAILABLE means no supported mapping is established for the current input. "
-            "This report is not the official FOCUS Validator."
+            "DIRECT_CANDIDATE is not semantic proof. VERIFIED_TRANSFORMATION "
+            "applies only to the explicitly tested crosswalk. PROJECT_ASSUMPTION "
+            "is not provider evidence. This is not the official FOCUS Validator."
         ),
     }
 
     OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-    rows = []
+    matrix_rows = []
     for result in results:
         if result.get("status") != "AUDITED":
             continue
         for field in result["fields"]:
-            rows.append({
+            matrix_rows.append({
                 "Provider": result["provider"],
                 "FOCUSField": field["focus_field"],
                 "Status": field["status"],
                 "SourceField": field["source_field"] or "",
                 "Reason": field["reason"],
             })
-    pd.DataFrame(rows).to_csv(OUTPUT_CSV, index=False)
+    pd.DataFrame(matrix_rows).to_csv(OUTPUT_CSV, index=False)
 
     for result in results:
         print(f"\n{result['provider']} mandatory-field audit: {result['status']}")
@@ -183,6 +213,9 @@ def main():
             print(f"Source rows: {result['source_row_count']:,}")
             print(f"Source columns: {result['source_column_count']}")
             print("Status counts:", result["status_counts"])
+            if result["transformation_evidence"]:
+                print("ChargeCategory transformation evidence:")
+                print(json.dumps(result["transformation_evidence"]["ChargeCategory"], indent=2))
             print("Not available:")
             for field in result["fields"]:
                 if field["status"] == "NOT_AVAILABLE":
