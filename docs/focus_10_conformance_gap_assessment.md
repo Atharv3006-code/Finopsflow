@@ -148,6 +148,7 @@ Completed implementation/documentation items:
 - Explicit, machine-readable project assumptions for synthetic AWS currency and interim cost estimates.
 - Preservation of original source cost and source-cost type in the normalized outputs.
 - Unified schema, record-count, provider-count, duplicate, ChargeCategory and cost-field checks.
+- Additional normalization guards for invalid/missing AWS billing-period dates, reversed AWS billing-period boundaries, unexpected Azure provider labels, invalid Azure usage quantities, invalid/reversed Azure charge-period timestamps, and blank Azure currency values.
 - Full-dataset 21-field Mandatory evidence audit, including the verified AWS Usage-to-Usage ChargeCategory crosswalk.
 - Separate inventory of all 20 Conditional and 2 Recommended columns, with applicability conservatively left undetermined where feature evidence is not established.
 - Documentation of the remaining source evidence gaps and the limits of the current synthetic samples.
