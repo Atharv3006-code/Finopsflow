@@ -1,0 +1,43 @@
+Provider,FOCUSField,Status,SourceField,Reason
+AWS,BilledCost,PROJECT_ASSUMPTION,lineItem/UnblendedCost,Interim synthetic estimate only; not proven FOCUS BilledCost semantics.
+AWS,BillingAccountId,NOT_AVAILABLE,,UsageAccountId alone does not establish payer/billing-account identity.
+AWS,BillingAccountName,NOT_AVAILABLE,,No billing account name field.
+AWS,BillingCurrency,PROJECT_ASSUMPTION,,USD is a project-level synthetic assumption; source has no currency field.
+AWS,BillingPeriodEnd,DIRECT_CANDIDATE,bill/BillingPeriodEndDate,Candidate date mapping; validate boundary/time-zone semantics.
+AWS,BillingPeriodStart,DIRECT_CANDIDATE,bill/BillingPeriodStartDate,Candidate date mapping; validate boundary/time-zone semantics.
+AWS,ChargeCategory,VERIFIED_TRANSFORMATION,lineItem/LineItemType,"All observed source values map to FOCUS allowed values. This verifies only the ChargeCategory crosswalk for observed rows, not full FOCUS conformance."
+AWS,ChargeClass,NOT_AVAILABLE,,No source field establishes correction/adjustment class.
+AWS,ChargeDescription,TRANSFORMATION_CANDIDATE,lineItem/UsageType,UsageType is descriptive evidence but is not accepted as a complete description without review.
+AWS,ChargePeriodEnd,NOT_AVAILABLE,,No per-charge end timestamp in the source.
+AWS,ChargePeriodStart,NOT_AVAILABLE,,No per-charge start timestamp in the source.
+AWS,ContractedCost,NOT_AVAILABLE,,No contracted-rate cost or equivalent pricing evidence.
+AWS,EffectiveCost,PROJECT_ASSUMPTION,lineItem/UnblendedCost,Interim synthetic estimate only; no commitment/amortization evidence proves FOCUS EffectiveCost.
+AWS,InvoiceIssuer,NOT_AVAILABLE,,No invoice issuer field.
+AWS,ListCost,NOT_AVAILABLE,,No list price/cost field.
+AWS,PricingQuantity,NOT_AVAILABLE,,"UsageAmount is consumed quantity, not established as pricing quantity."
+AWS,PricingUnit,NOT_AVAILABLE,,No pricing unit field.
+AWS,Provider,PROJECT_ASSUMPTION,,AWS assigned from dataset identity; not a source-column mapping.
+AWS,Publisher,NOT_AVAILABLE,,No publisher field or validated crosswalk.
+AWS,ServiceCategory,NOT_AVAILABLE,,No service-category field or validated taxonomy crosswalk.
+AWS,ServiceName,DIRECT_CANDIDATE,product/servicecode,Candidate service mapping; semantic review remains required.
+Microsoft,BilledCost,DIRECT_CANDIDATE,BilledCost,Source field exists; confirm exact FOCUS BilledCost scope.
+Microsoft,BillingAccountId,DIRECT_CANDIDATE,BillingAccountId,Direct-name candidate; validate identifier semantics.
+Microsoft,BillingAccountName,NOT_AVAILABLE,,No billing account name field.
+Microsoft,BillingCurrency,DIRECT_CANDIDATE,BillingCurrency,Source currency exists; validate ISO format and row-level values.
+Microsoft,BillingPeriodEnd,NOT_AVAILABLE,,No billing-period end field; charge-period end is not interchangeable.
+Microsoft,BillingPeriodStart,NOT_AVAILABLE,,No billing-period start field; charge-period start is not interchangeable.
+Microsoft,ChargeCategory,NOT_AVAILABLE,,No explicit charge-category field or validated crosswalk.
+Microsoft,ChargeClass,NOT_AVAILABLE,,No source field establishes correction/adjustment class.
+Microsoft,ChargeDescription,NOT_AVAILABLE,,ServiceName is not assumed to be a complete charge description.
+Microsoft,ChargePeriodEnd,DIRECT_CANDIDATE,ChargePeriodEnd,Direct-name candidate; validate timestamp and interval semantics.
+Microsoft,ChargePeriodStart,DIRECT_CANDIDATE,ChargePeriodStart,Direct-name candidate; validate timestamp and interval semantics.
+Microsoft,ContractedCost,NOT_AVAILABLE,,No contracted-rate cost or equivalent pricing evidence.
+Microsoft,EffectiveCost,PROJECT_ASSUMPTION,BilledCost,Interim no-adjustment estimate only; source has no discount/commitment evidence.
+Microsoft,InvoiceIssuer,NOT_AVAILABLE,,No invoice issuer field.
+Microsoft,ListCost,NOT_AVAILABLE,,No list price/cost field.
+Microsoft,PricingQuantity,NOT_AVAILABLE,,"UsageQuantity is consumed quantity, not established as pricing quantity."
+Microsoft,PricingUnit,NOT_AVAILABLE,,UsageUnit is not established as FOCUS PricingUnit.
+Microsoft,Provider,DIRECT_CANDIDATE,ProviderName,Candidate provider mapping; validate FOCUS Provider semantics.
+Microsoft,Publisher,NOT_AVAILABLE,,No publisher field or validated crosswalk.
+Microsoft,ServiceCategory,NOT_AVAILABLE,,No service-category field or validated taxonomy crosswalk.
+Microsoft,ServiceName,DIRECT_CANDIDATE,ServiceName,Direct-name candidate; validate FOCUS service naming semantics.

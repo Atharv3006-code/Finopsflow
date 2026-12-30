@@ -1,0 +1,352 @@
+{
+  "specification": "FOCUS 1.0",
+  "dataset": "Cost and Usage",
+  "audit_type": "Mandatory-field evidence and gap register",
+  "mandatory_field_count": 21,
+  "focus_charge_category_allowed_values": [
+    "Adjustment",
+    "Credit",
+    "Purchase",
+    "Tax",
+    "Usage"
+  ],
+  "results": [
+    {
+      "provider": "AWS",
+      "status": "AUDITED",
+      "file": "data\\aws\\aws_cur_mock.csv",
+      "source_row_count": 10000,
+      "source_column_count": 13,
+      "source_columns": [
+        "bill/BillingPeriodStartDate",
+        "bill/BillingPeriodEndDate",
+        "lineItem/UsageAccountId",
+        "lineItem/LineItemType",
+        "lineItem/ProductCode",
+        "lineItem/UsageType",
+        "lineItem/Operation",
+        "lineItem/UsageAmount",
+        "lineItem/UnblendedRate",
+        "lineItem/UnblendedCost",
+        "product/region",
+        "product/servicecode",
+        "lineItem/ResourceId"
+      ],
+      "mandatory_field_count": 21,
+      "status_counts": {
+        "PROJECT_ASSUMPTION": 4,
+        "NOT_AVAILABLE": 12,
+        "DIRECT_CANDIDATE": 3,
+        "VERIFIED_TRANSFORMATION": 1,
+        "TRANSFORMATION_CANDIDATE": 1
+      },
+      "fields": [
+        {
+          "focus_field": "BilledCost",
+          "status": "PROJECT_ASSUMPTION",
+          "source_field": "lineItem/UnblendedCost",
+          "reason": "Interim synthetic estimate only; not proven FOCUS BilledCost semantics."
+        },
+        {
+          "focus_field": "BillingAccountId",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "UsageAccountId alone does not establish payer/billing-account identity."
+        },
+        {
+          "focus_field": "BillingAccountName",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No billing account name field."
+        },
+        {
+          "focus_field": "BillingCurrency",
+          "status": "PROJECT_ASSUMPTION",
+          "source_field": null,
+          "reason": "USD is a project-level synthetic assumption; source has no currency field."
+        },
+        {
+          "focus_field": "BillingPeriodEnd",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "bill/BillingPeriodEndDate",
+          "reason": "Candidate date mapping; validate boundary/time-zone semantics."
+        },
+        {
+          "focus_field": "BillingPeriodStart",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "bill/BillingPeriodStartDate",
+          "reason": "Candidate date mapping; validate boundary/time-zone semantics."
+        },
+        {
+          "focus_field": "ChargeCategory",
+          "status": "VERIFIED_TRANSFORMATION",
+          "source_field": "lineItem/LineItemType",
+          "reason": "All observed source values map to FOCUS allowed values. This verifies only the ChargeCategory crosswalk for observed rows, not full FOCUS conformance."
+        },
+        {
+          "focus_field": "ChargeClass",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No source field establishes correction/adjustment class."
+        },
+        {
+          "focus_field": "ChargeDescription",
+          "status": "TRANSFORMATION_CANDIDATE",
+          "source_field": "lineItem/UsageType",
+          "reason": "UsageType is descriptive evidence but is not accepted as a complete description without review."
+        },
+        {
+          "focus_field": "ChargePeriodEnd",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No per-charge end timestamp in the source."
+        },
+        {
+          "focus_field": "ChargePeriodStart",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No per-charge start timestamp in the source."
+        },
+        {
+          "focus_field": "ContractedCost",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No contracted-rate cost or equivalent pricing evidence."
+        },
+        {
+          "focus_field": "EffectiveCost",
+          "status": "PROJECT_ASSUMPTION",
+          "source_field": "lineItem/UnblendedCost",
+          "reason": "Interim synthetic estimate only; no commitment/amortization evidence proves FOCUS EffectiveCost."
+        },
+        {
+          "focus_field": "InvoiceIssuer",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No invoice issuer field."
+        },
+        {
+          "focus_field": "ListCost",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No list price/cost field."
+        },
+        {
+          "focus_field": "PricingQuantity",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "UsageAmount is consumed quantity, not established as pricing quantity."
+        },
+        {
+          "focus_field": "PricingUnit",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No pricing unit field."
+        },
+        {
+          "focus_field": "Provider",
+          "status": "PROJECT_ASSUMPTION",
+          "source_field": null,
+          "reason": "AWS assigned from dataset identity; not a source-column mapping."
+        },
+        {
+          "focus_field": "Publisher",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No publisher field or validated crosswalk."
+        },
+        {
+          "focus_field": "ServiceCategory",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No service-category field or validated taxonomy crosswalk."
+        },
+        {
+          "focus_field": "ServiceName",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "product/servicecode",
+          "reason": "Candidate service mapping; semantic review remains required."
+        }
+      ],
+      "transformation_evidence": {
+        "ChargeCategory": {
+          "status": "VERIFIED_TRANSFORMATION",
+          "source_field": "lineItem/LineItemType",
+          "observed_source_values": [
+            "Usage"
+          ],
+          "crosswalk": {
+            "Usage": "Usage"
+          },
+          "mapped_values_observed": {
+            "Usage": "Usage"
+          },
+          "unmapped_source_values": [],
+          "null_source_values": 0,
+          "rows_checked": 10000,
+          "result": "All observed source values map to FOCUS allowed values."
+        }
+      },
+      "conformance": "NOT_ESTABLISHED"
+    },
+    {
+      "provider": "Microsoft",
+      "status": "AUDITED",
+      "file": "data\\raw\\azure_billing_1m.csv",
+      "source_row_count": 1000000,
+      "source_column_count": 12,
+      "source_columns": [
+        "BillingAccountId",
+        "SubAccountId",
+        "ProviderName",
+        "ServiceName",
+        "ResourceId",
+        "Region",
+        "UsageQuantity",
+        "UsageUnit",
+        "BillingCurrency",
+        "BilledCost",
+        "ChargePeriodStart",
+        "ChargePeriodEnd"
+      ],
+      "mandatory_field_count": 21,
+      "status_counts": {
+        "DIRECT_CANDIDATE": 7,
+        "NOT_AVAILABLE": 13,
+        "PROJECT_ASSUMPTION": 1
+      },
+      "fields": [
+        {
+          "focus_field": "BilledCost",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "BilledCost",
+          "reason": "Source field exists; confirm exact FOCUS BilledCost scope."
+        },
+        {
+          "focus_field": "BillingAccountId",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "BillingAccountId",
+          "reason": "Direct-name candidate; validate identifier semantics."
+        },
+        {
+          "focus_field": "BillingAccountName",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No billing account name field."
+        },
+        {
+          "focus_field": "BillingCurrency",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "BillingCurrency",
+          "reason": "Source currency exists; validate ISO format and row-level values."
+        },
+        {
+          "focus_field": "BillingPeriodEnd",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No billing-period end field; charge-period end is not interchangeable."
+        },
+        {
+          "focus_field": "BillingPeriodStart",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No billing-period start field; charge-period start is not interchangeable."
+        },
+        {
+          "focus_field": "ChargeCategory",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No explicit charge-category field or validated crosswalk."
+        },
+        {
+          "focus_field": "ChargeClass",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No source field establishes correction/adjustment class."
+        },
+        {
+          "focus_field": "ChargeDescription",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "ServiceName is not assumed to be a complete charge description."
+        },
+        {
+          "focus_field": "ChargePeriodEnd",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "ChargePeriodEnd",
+          "reason": "Direct-name candidate; validate timestamp and interval semantics."
+        },
+        {
+          "focus_field": "ChargePeriodStart",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "ChargePeriodStart",
+          "reason": "Direct-name candidate; validate timestamp and interval semantics."
+        },
+        {
+          "focus_field": "ContractedCost",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No contracted-rate cost or equivalent pricing evidence."
+        },
+        {
+          "focus_field": "EffectiveCost",
+          "status": "PROJECT_ASSUMPTION",
+          "source_field": "BilledCost",
+          "reason": "Interim no-adjustment estimate only; source has no discount/commitment evidence."
+        },
+        {
+          "focus_field": "InvoiceIssuer",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No invoice issuer field."
+        },
+        {
+          "focus_field": "ListCost",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No list price/cost field."
+        },
+        {
+          "focus_field": "PricingQuantity",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "UsageQuantity is consumed quantity, not established as pricing quantity."
+        },
+        {
+          "focus_field": "PricingUnit",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "UsageUnit is not established as FOCUS PricingUnit."
+        },
+        {
+          "focus_field": "Provider",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "ProviderName",
+          "reason": "Candidate provider mapping; validate FOCUS Provider semantics."
+        },
+        {
+          "focus_field": "Publisher",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No publisher field or validated crosswalk."
+        },
+        {
+          "focus_field": "ServiceCategory",
+          "status": "NOT_AVAILABLE",
+          "source_field": null,
+          "reason": "No service-category field or validated taxonomy crosswalk."
+        },
+        {
+          "focus_field": "ServiceName",
+          "status": "DIRECT_CANDIDATE",
+          "source_field": "ServiceName",
+          "reason": "Direct-name candidate; validate FOCUS service naming semantics."
+        }
+      ],
+      "transformation_evidence": {},
+      "conformance": "NOT_ESTABLISHED"
+    }
+  ],
+  "conformance": "NOT_ESTABLISHED",
+  "warning": "DIRECT_CANDIDATE is not semantic proof. VERIFIED_TRANSFORMATION applies only to the explicitly tested crosswalk. PROJECT_ASSUMPTION is not provider evidence. This is not the official FOCUS Validator."
+}

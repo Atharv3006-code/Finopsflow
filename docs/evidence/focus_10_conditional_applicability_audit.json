@@ -1,0 +1,485 @@
+{
+  "specification_target": "FOCUS 1.0",
+  "conditional_column_count": 20,
+  "recommended_column_count": 2,
+  "purpose": "Conservative source-header evidence inventory only.",
+  "applicability_decision": "UNDETERMINED",
+  "warning": "A missing source header does not prove a Conditional feature is not applicable. A found header does not prove FOCUS semantic equivalence. Feature-level evidence and semantic validation are required before conformance decisions.",
+  "source_headers": {
+    "AWS": [
+      "bill/BillingPeriodStartDate",
+      "bill/BillingPeriodEndDate",
+      "lineItem/UsageAccountId",
+      "lineItem/LineItemType",
+      "lineItem/ProductCode",
+      "lineItem/UsageType",
+      "lineItem/Operation",
+      "lineItem/UsageAmount",
+      "lineItem/UnblendedRate",
+      "lineItem/UnblendedCost",
+      "product/region",
+      "product/servicecode",
+      "lineItem/ResourceId"
+    ],
+    "Microsoft": [
+      "BillingAccountId",
+      "SubAccountId",
+      "ProviderName",
+      "ServiceName",
+      "ResourceId",
+      "Region",
+      "UsageQuantity",
+      "UsageUnit",
+      "BillingCurrency",
+      "BilledCost",
+      "ChargePeriodStart",
+      "ChargePeriodEnd"
+    ]
+  },
+  "results": [
+    {
+      "provider": "AWS",
+      "focus_column": "CommitmentDiscountCategory",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "CommitmentDiscountId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "CommitmentDiscountName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "CommitmentDiscountStatus",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "CommitmentDiscountType",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ConsumedQuantity",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "lineItem/UsageAmount",
+      "matched_source_fields": "lineItem/UsageAmount",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ConsumedUnit",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ContractedUnitPrice",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "lineItem/UnblendedRate",
+      "matched_source_fields": "lineItem/UnblendedRate",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ListUnitPrice",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "lineItem/UnblendedRate",
+      "matched_source_fields": "lineItem/UnblendedRate",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "PricingCategory",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "RegionId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "RegionName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "product/region",
+      "matched_source_fields": "product/region",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ResourceId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "lineItem/ResourceId",
+      "matched_source_fields": "lineItem/ResourceId",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ResourceName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ResourceType",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "SkuId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "SkuPriceId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "SubAccountId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "lineItem/UsageAccountId",
+      "matched_source_fields": "lineItem/UsageAccountId",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "SubAccountName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "Tags",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "AvailabilityZone",
+      "feature_level": "Recommended",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "AWS",
+      "focus_column": "ChargeFrequency",
+      "feature_level": "Recommended",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "CommitmentDiscountCategory",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "CommitmentDiscountId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "CommitmentDiscountName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "CommitmentDiscountStatus",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "CommitmentDiscountType",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ConsumedQuantity",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "UsageQuantity",
+      "matched_source_fields": "UsageQuantity",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ConsumedUnit",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "UsageUnit",
+      "matched_source_fields": "UsageUnit",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ContractedUnitPrice",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ListUnitPrice",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "PricingCategory",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "RegionId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "RegionName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "Region",
+      "matched_source_fields": "Region",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ResourceId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "ResourceId",
+      "matched_source_fields": "ResourceId",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ResourceName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ResourceType",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "SkuId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "SkuPriceId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "SubAccountId",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "SubAccountId",
+      "matched_source_fields": "SubAccountId",
+      "header_evidence_status": "CANDIDATE_HEADER_FOUND_REVIEW_SEMANTICS",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "SubAccountName",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "Tags",
+      "feature_level": "Conditional",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "AvailabilityZone",
+      "feature_level": "Recommended",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    },
+    {
+      "provider": "Microsoft",
+      "focus_column": "ChargeFrequency",
+      "feature_level": "Recommended",
+      "candidate_source_fields": "",
+      "matched_source_fields": "",
+      "header_evidence_status": "NO_CONFIGURED_HEADER_CANDIDATE_REVIEW_APPLICABILITY",
+      "applicability_status": "UNDETERMINED_REQUIRES_FEATURE_EVIDENCE",
+      "semantic_validation_status": "NOT_PERFORMED"
+    }
+  ],
+  "outputs": {
+    "json": "data\\processed\\focus_10_conditional_applicability_audit.json",
+    "csv": "data\\processed\\focus_10_conditional_applicability_matrix.csv"
+  }
+}

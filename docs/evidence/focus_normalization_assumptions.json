@@ -1,0 +1,27 @@
+{
+  "model_type": "synthetic_normalization_assumptions",
+  "focus_conformance_status": "NOT_ESTABLISHED",
+  "warning": "EffectiveCost values are synthetic estimates based on explicit project assumptions, not provider-reported FOCUS values.",
+  "AWS": {
+    "currency_assumption": "USD",
+    "effective_cost_assumption": "The 10,000-row synthetic AWS sample contains Usage rows only and exposes UsageAmount, UnblendedRate and UnblendedCost. For this sample only, the model assumes no separate discounts, credits, taxes or commitment amortization. Therefore UnblendedCost is used as the synthetic BilledCost and EffectiveCost estimate. This is not a general AWS CUR mapping.",
+    "source_cost_field": "lineItem/UnblendedCost",
+    "charge_category": {
+      "source_field": "lineItem/LineItemType",
+      "crosswalk": {
+        "Usage": "Usage"
+      },
+      "validation": "All source values checked; only Usage observed."
+    },
+    "reconciliation": "UsageAmount * UnblendedRate checked within 1e-5"
+  },
+  "Azure": {
+    "effective_cost_assumption": "The synthetic Azure sample supplies BilledCost and BillingCurrency but does not supply discount, reservation or savings-plan allocation details. For this sample only, the model assumes BilledCost already represents the full usage cost with no separate amortization adjustment. Therefore EffectiveCost is set equal to BilledCost as a synthetic estimate. This assumption is not independently verified from provider source fields.",
+    "source_cost_field": "BilledCost",
+    "charge_category": "Not available; source has no explicit field or validated crosswalk."
+  },
+  "outputs": {
+    "aws": "data\\processed\\aws_focus_normalized.csv",
+    "azure": "data\\processed\\azure_focus_normalized.csv"
+  }
+}
