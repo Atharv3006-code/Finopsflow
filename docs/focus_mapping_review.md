@@ -412,3 +412,25 @@ Current implementation decision:
 The current detailed review is maintained in `docs/focus_10_field_mapping_analysis.md`. The read-only full-dataset profiling utility is `src/focus_10_source_profile.py`.
 
 **Current status:** FOCUS 1.0 remains the target. Full FOCUS conformance is not established. The previous 17-column normalized output remains interim staging only.
+
+
+## 13. Final Week 2 correction and audit status — 30 December 2026
+
+This section supersedes the earlier EffectiveCost implementation wording in Sections 10–12. The current normalization implementation uses explicit synthetic project assumptions for integration testing:
+
+- AWS: the source contains Usage rows only. `UnblendedCost` is retained as `SourceCost` and used as interim `BilledCost` and estimated `EffectiveCost`; USD is a project-level currency assumption because the AWS source has no currency column.
+- Microsoft Azure: source `BilledCost` is retained as `SourceCost` and used as interim estimated `EffectiveCost` under a documented no-separate-discount/amortization assumption.
+- These values are synthetic estimates, not provider-reported FOCUS values and not proof of FOCUS semantic equivalence. The assumptions are recorded by `src/focus_normalization.py` in `data/processed/focus_normalization_assumptions.json` when run locally.
+
+The final 21-field mandatory audit on 30 December 2026 reported:
+
+| Provider | Rows | Direct candidate | Verified transformation | Transformation candidate | Project assumption | Not available |
+|---|---:|---:|---:|---:|---:|---:|
+| AWS | 10,000 | 3 | 1 | 1 | 4 | 12 |
+| Microsoft Azure | 1,000,000 | 7 | 0 | 0 | 1 | 13 |
+
+AWS `lineItem/LineItemType` was checked across all 10,000 rows. All observed non-null values were `Usage` and mapped through the explicit crosswalk to FOCUS `ChargeCategory=Usage`. This verifies only that narrow field mapping.
+
+The detailed gap assessment is maintained in `docs/focus_10_conformance_gap_assessment.md`, and the complete field-by-field analysis is maintained in `docs/focus_10_field_mapping_analysis.md`.
+
+**Week 2 mapping evidence status:** source profiling, normalization assumptions, unified-data checks and the mandatory-field evidence audit have been documented. Some mandatory fields remain unavailable from the current sources; candidate fields still require semantic validation. **FOCUS 1.0 conformance remains NOT ESTABLISHED.**
