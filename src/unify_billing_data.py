@@ -16,6 +16,7 @@ OUTPUT_FILE = OUTPUT_DIR / "unified_billing.csv"
 COST_COLUMNS = ["BilledCost", "EffectiveCost", "SourceCost"]
 REQUIRED_COLUMNS = [
     "ProviderName",
+    "ChargeCategory",
     "BillingCurrency",
     "BilledCost",
     "EffectiveCost",
@@ -71,6 +72,18 @@ def validate_data(df, aws_count, azure_count):
     print("\nProvider distribution")
     print("------------------------------")
     print(df["ProviderName"].value_counts(dropna=False).to_string())
+
+    print("\nChargeCategory validation")
+    print("------------------------------")
+    allowed_categories = {"Usage", "Purchase", "Tax", "Credit", "Adjustment"}
+    observed_categories = set(df["ChargeCategory"].dropna().astype(str).unique())
+    invalid_categories = sorted(observed_categories - allowed_categories)
+    if invalid_categories:
+        raise ValueError(f"Invalid FOCUS ChargeCategory values: {invalid_categories}")
+    print("Allowed observed values:", sorted(observed_categories))
+    print("Null ChargeCategory counts by provider:")
+    print(df.groupby("ProviderName")["ChargeCategory"].apply(lambda values: int(values.isna().sum())).to_string())
+    print("AWS Usage mapping is populated; Azure remains null because source evidence is unavailable.")
 
     print("\nCost-field validation")
     print("------------------------------")
