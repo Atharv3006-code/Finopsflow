@@ -14,6 +14,15 @@ OUTPUT_DIR = BASE_DIR / "data" / "processed"
 OUTPUT_FILE = OUTPUT_DIR / "unified_billing.csv"
 
 COST_COLUMNS = ["BilledCost", "EffectiveCost", "SourceCost"]
+EXPECTED_COLUMNS = [
+    "ProviderName", "ChargeCategory", "BillingAccountId", "SubAccountId",
+    "ServiceName", "ResourceId", "RegionName", "ConsumedQuantity",
+    "ConsumedUnit", "BillingPeriodStart", "BillingPeriodEnd",
+    "ChargePeriodStart", "ChargePeriodEnd", "BillingCurrency",
+    "BilledCost", "EffectiveCost", "SourceCost", "SourceCostType",
+]
+EXPECTED_PROVIDER_COUNTS = {"AWS": 10_000, "Microsoft": 1_000_000}
+
 REQUIRED_COLUMNS = [
     "ProviderName",
     "ChargeCategory",
@@ -40,11 +49,15 @@ def load_data():
 def validate_schema(aws, azure):
     if list(aws.columns) != list(azure.columns):
         raise ValueError("AWS and Azure schemas do not match!")
+    if list(aws.columns) != EXPECTED_COLUMNS:
+        raise ValueError(
+            "Normalized staging schema does not match the approved 18-column "
+            f"contract. Expected {EXPECTED_COLUMNS}; received {list(aws.columns)}"
+        )
     missing = [column for column in REQUIRED_COLUMNS if column not in aws.columns]
     if missing:
-        raise ValueError(f"Required columns missing from normalized schema: {missing}")
-    print("Common schema validation: PASSED")
-    print("Shared columns:", len(aws.columns))
+        raise ValueError(f"Required staging columns missing: {missing}")
+    print("Common 18-column staging schema validation: PASSED")
 
 
 def integrate_data(aws, azure):
@@ -71,7 +84,17 @@ def validate_data(df, aws_count, azure_count):
 
     print("\nProvider distribution")
     print("------------------------------")
+    observed_provider_counts = {
+        str(provider): int(count)
+        for provider, count in df["ProviderName"].value_counts(dropna=False).items()
+    }
     print(df["ProviderName"].value_counts(dropna=False).to_string())
+    if observed_provider_counts != EXPECTED_PROVIDER_COUNTS:
+        raise ValueError(
+            "Provider row-count validation failed: "
+            f"expected {EXPECTED_PROVIDER_COUNTS}, got {observed_provider_counts}"
+        )
+    print("Provider row-count validation: PASSED")
 
     print("\nChargeCategory validation")
     print("------------------------------")
