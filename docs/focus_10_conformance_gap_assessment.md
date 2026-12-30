@@ -51,3 +51,21 @@ The unified dataset's populated cost fields therefore support pipeline/integrati
 **FOCUS 1.0 is the project target. Source-header audit is prepared. Full conformance is not yet established.**
 
 The previous 17-column output remains an interim analytics structure only.
+
+## 7. Mandatory-field evidence audit — 30 December 2026
+
+The mapping register in `src/focus_10_mapping_validation.py` was updated to assess all 21 FOCUS 1.0 mandatory fields separately for the current AWS and Microsoft source files. It checks configured source-field candidates against the actual CSV headers and writes:
+
+- `data/processed/focus_10_mapping_validation.json` — detailed provider/field evidence and reasons.
+- `data/processed/focus_10_mandatory_field_matrix.csv` — reviewable provider-by-field matrix.
+
+The audit uses four conservative statuses:
+
+- **DIRECT_CANDIDATE:** a source field exists, but semantic equivalence still needs verification.
+- **TRANSFORMATION_CANDIDATE:** a source field exists, but an explicit crosswalk and allowed-value validation are needed.
+- **PROJECT_ASSUMPTION:** an interim synthetic value is used for pipeline testing; it is not provider evidence.
+- **NOT_AVAILABLE:** no supported mapping is established from the current source.
+
+The audit deliberately does not equate AWS `UsageAmount` with FOCUS `PricingQuantity`, Azure `UsageUnit` with FOCUS `PricingUnit`, or charge-period timestamps with billing-period boundaries. It also keeps AWS synthetic USD and both providers' interim EffectiveCost estimates visibly classified as project assumptions.
+
+**This is a gap/evidence register, not a validator.** Candidate fields must still be reviewed against FOCUS definitions, conditional requirements, allowed values and dataset-level rules. The current 17-column unified output remains an interim analytics structure; FOCUS 1.0 conformance is **NOT ESTABLISHED**.
