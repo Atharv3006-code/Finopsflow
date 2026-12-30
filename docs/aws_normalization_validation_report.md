@@ -1,12 +1,13 @@
+
 # AWS CUR to FOCUS 1.0 Normalization – Validation Report
 
 ## 1. Objective
 
 This report documents the corrected AWS CUR to FOCUS 1.0 normalization process.
 
-The implementation maps only semantically supported fields, preserves original AWS source values, and documents unavailable mandatory FOCUS fields.
+The implementation maps only semantically supported fields, preserves original AWS source values, validates data types and billing periods, and documents unavailable mandatory FOCUS fields.
 
-The previous provisional cost mappings have been superseded. AWS UnblendedCost is not treated as FOCUS BilledCost or EffectiveCost.
+BilledCost and EffectiveCost remain unresolved because the source does not provide sufficient evidence to map them reliably.
 
 ## 2. Source Dataset
 
@@ -19,18 +20,19 @@ The previous provisional cost mappings have been superseded. AWS UnblendedCost i
 | Billing period | November 2026 |
 | Data type | Synthetic / Mock |
 
-The original source dataset was not modified.
+The source file is explicitly included in the project so the normalization can be reproduced. The original dataset contents were not modified.
 
 ## 3. Implementation Files
 
 | File | Purpose |
 |---|---|
 | `src/aws_focus_10_normalization.py` | Generates the partially mapped FOCUS 1.0 candidate |
-| `src/validate_aws_focus_10.py` | Performs reproducible validation checks |
-| `docs/aws_to_focus_mapping.md` | Documents the corrected AWS-to-FOCUS mapping |
-| `outputs/aws_focus_10k_candidate.csv` | Generated candidate output |
+| `src/validate_aws_focus_10.py` | Performs validation checks |
+| `docs/aws_to_focus_mapping.md` | Documents the AWS-to-FOCUS mapping |
+| `docs/aws_normalization_validation_report.md` | Documents normalization and validation results |
+| `outputs/aws_focus_10k_candidate.csv` | Generated candidate output (local output) |
 
-The implementation uses a separate CSV output and does not modify the shared DuckDB database.
+The normalization process uses a separate CSV output and does not modify the shared DuckDB database.
 
 ## 4. Normalization Results
 
@@ -43,6 +45,7 @@ The implementation uses a separate CSV output and does not modify the shared Duc
 | Record count preserved | Yes |
 | Original AWS cost values preserved | Yes |
 | Original AWS account IDs preserved | Yes |
+| Original Resource IDs preserved | Yes |
 
 The candidate contains supported FOCUS-aligned fields and AWS-specific metadata for fields without confirmed FOCUS equivalents.
 
@@ -63,19 +66,31 @@ AWS-specific source fields, including UsageAccountId, ProductCode, UsageType, Op
 
 ## 6. Validation Results
 
-The validation script completed 13 checks.
+The updated validation script completed 29 checks.
 
-| Validation Check | Result |
+| Validation Area | Result |
 |---|---|
+| Source text fields have string data types | PASS |
+| Output text fields have string data types | PASS |
+| Source has 13 expected columns | PASS |
 | Source and output record counts match | PASS |
+| All mapped fields exist | PASS |
 | Mapped fields contain no NULL values | PASS |
+| Source billing dates are valid | PASS |
+| Output billing dates are valid | PASS |
+| Source billing periods have start before end | PASS |
+| Output billing periods have start before end | PASS |
 | Billing period start preserved | PASS |
 | Billing period end preserved | PASS |
+| Source numeric fields are valid and non-null | PASS |
+| Output numeric fields are valid and non-null | PASS |
 | Resource IDs preserved | PASS |
-| AWS costs preserved | PASS |
-| AWS accounts preserved | PASS |
-| ChargeCategory correctly mapped | PASS |
+| AWS account IDs preserved | PASS |
 | Region IDs preserved | PASS |
+| AWS usage amount values preserved | PASS |
+| AWS unblended rate values preserved | PASS |
+| AWS unblended cost values preserved | PASS |
+| ChargeCategory correctly mapped | PASS |
 | No exact duplicate source records | PASS |
 | No exact duplicate output records | PASS |
 | BilledCost not fabricated | PASS |
@@ -83,8 +98,8 @@ The validation script completed 13 checks.
 
 ### Validation Summary
 
-- Total checks: 13
-- Passed: 13
+- Total checks: 29
+- Passed: 29
 - Failed: 0
 
 ### Duplicate Analysis
@@ -95,7 +110,17 @@ The validation script completed 13 checks.
 
 Repeated ResourceIds are allowed because a resource can have multiple billing records.
 
-## 7. Unavailable Mandatory FOCUS Fields
+## 7. Billing Period and Data Type Validation
+
+The source and output billing dates were successfully parsed.
+
+- Billing period start: 2026-11-01 00:00:00
+- Billing period end: 2026-12-01 00:00:00
+- All billing periods have start before end.
+- Text identifiers are preserved as strings.
+- UsageAmount, UnblendedRate and UnblendedCost are validated as numeric values.
+
+## 8. Unavailable Mandatory FOCUS Fields
 
 The current AWS source dataset does not provide sufficient information to populate all mandatory FOCUS 1.0 fields.
 
@@ -116,7 +141,7 @@ Important unavailable fields include:
 
 These fields have not been fabricated or populated using unsupported assumptions.
 
-## 8. Cost Handling
+## 9. Cost Handling
 
 AWS `lineItem/UnblendedCost` is preserved as `AwsUnblendedCost`.
 
@@ -129,7 +154,7 @@ The source does not provide sufficient evidence to establish the required invoic
 
 No normalized FOCUS cost values have been generated.
 
-## 9. Limitations
+## 10. Limitations
 
 1. The source dataset is synthetic and usage-only.
 2. Billing currency is unavailable.
@@ -140,24 +165,25 @@ No normalized FOCUS cost values have been generated.
 
 Therefore, the generated output is a partially mapped FOCUS 1.0 candidate, not a fully FOCUS 1.0 compliant dataset.
 
-## 10. Database and Source Safety
+## 11. Database and Source Safety
 
 - Original AWS source CSV was not modified.
-- Shared DuckDB database was not accessed by the corrected normalization script.
+- Shared DuckDB database was not modified.
 - Candidate output was generated in a separate `outputs` directory.
 - Original AWS cost values were retained for traceability.
+- The 1-million-record AWS dataset and its Parquet file were not modified.
 
-## 11. Conclusion
+## 12. Conclusion
 
 The corrected AWS CUR normalization implementation successfully processed 10,000 source records and generated a separate candidate output.
 
-All 13 implemented validation checks passed.
+All 29 implemented validation checks passed.
 
 The implementation follows the team's requirement to use FOCUS 1.0, avoid fabricated cost values, preserve original source information, and document unavailable mandatory fields.
 
 Further source information is required before the dataset can be converted into a fully FOCUS 1.0 compliant dataset.
 
-## 12. References
+## 13. References
 
 - FOCUS 1.0 Specification: https://focus.finops.org/docs/specification/v1-0/
 - FOCUS 1.0 Column Definitions: https://focus.finops.org/docs/specification/v1-0/columns/
