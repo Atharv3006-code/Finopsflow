@@ -133,6 +133,10 @@ def normalize_aws():
     normalized["BillingPeriodEnd"] = pd.to_datetime(
         df["bill/BillingPeriodEndDate"], errors="coerce"
     )
+    if normalized[["BillingPeriodStart", "BillingPeriodEnd"]].isna().any().any():
+        raise ValueError("AWS billing-period dates contain missing or invalid values.")
+    if (normalized["BillingPeriodStart"] > normalized["BillingPeriodEnd"]).any():
+        raise ValueError("AWS billing-period start occurs after billing-period end.")
 
     # The source does not expose per-charge timestamps.
     normalized["ChargePeriodStart"] = pd.NaT
@@ -183,6 +187,24 @@ def normalize_azure():
         raise ValueError("Azure BilledCost contains missing or invalid values.")
 
     normalized = pd.DataFrame(index=df.index)
+    if df["ProviderName"].isna().any() or not df["ProviderName"].eq("Microsoft").all():
+        raise ValueError("Azure ProviderName contains missing or unexpected values.")
+
+    consumed_quantity = pd.to_numeric(df["UsageQuantity"], errors="coerce")
+    if consumed_quantity.isna().any():
+        raise ValueError("Azure UsageQuantity contains missing or invalid values.")
+
+    charge_start = pd.to_datetime(df["ChargePeriodStart"], errors="coerce")
+    charge_end = pd.to_datetime(df["ChargePeriodEnd"], errors="coerce")
+    if charge_start.isna().any() or charge_end.isna().any():
+        raise ValueError("Azure charge-period timestamps contain missing or invalid values.")
+    if (charge_start > charge_end).any():
+        raise ValueError("Azure charge-period start occurs after charge-period end.")
+
+    currency = df["BillingCurrency"].astype("string").str.strip()
+    if currency.isna().any() or currency.eq("").any():
+        raise ValueError("Azure BillingCurrency contains missing or blank values.")
+
     normalized["ProviderName"] = df["ProviderName"]
     # Azure source has no explicit ChargeCategory or validated crosswalk.
     normalized["ChargeCategory"] = pd.NA
@@ -191,23 +213,17 @@ def normalize_azure():
     normalized["ServiceName"] = df["ServiceName"]
     normalized["ResourceId"] = df["ResourceId"]
     normalized["RegionName"] = df["Region"]
-    normalized["ConsumedQuantity"] = pd.to_numeric(
-        df["UsageQuantity"], errors="coerce"
-    )
+    normalized["ConsumedQuantity"] = consumed_quantity
     normalized["ConsumedUnit"] = df["UsageUnit"]
 
     # Billing-period boundaries are not supplied by this source.
     normalized["BillingPeriodStart"] = pd.NaT
     normalized["BillingPeriodEnd"] = pd.NaT
 
-    normalized["ChargePeriodStart"] = pd.to_datetime(
-        df["ChargePeriodStart"], errors="coerce"
-    )
-    normalized["ChargePeriodEnd"] = pd.to_datetime(
-        df["ChargePeriodEnd"], errors="coerce"
-    )
+    normalized["ChargePeriodStart"] = charge_start
+    normalized["ChargePeriodEnd"] = charge_end
 
-    normalized["BillingCurrency"] = df["BillingCurrency"]
+    normalized["BillingCurrency"] = currency
     normalized["BilledCost"] = billed_cost
 
     # Synthetic no-adjustment assumption; not independently verified from
