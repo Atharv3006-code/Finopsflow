@@ -86,3 +86,27 @@ Official FOCUS 1.0 references:
 - Contracted Cost: https://focus.finops.org/docs/specification/v1-0/columns/cost-and-usage/contracted-cost/
 
 PricingQuantity is distinct from ConsumedQuantity and must be based on the pricing unit. Therefore neither AWS UsageAmount nor Azure UsageQuantity is automatically copied into PricingQuantity. ContractedCost is a mandatory non-null cost metric; it cannot be populated merely by relabeling BilledCost without evidence of the required contracted-price semantics.
+
+
+### 7.2 Full-dataset mandatory-field audit result — 30 December 2026
+
+The updated audit was run against the complete local source datasets. It checked all 21 FOCUS 1.0 Mandatory fields for each provider. The AWS ChargeCategory crosswalk was evaluated across all 10,000 rows, not just a sample.
+
+| Provider | Source rows | Direct candidate | Verified transformation | Transformation candidate | Project assumption | Not available |
+|---|---:|---:|---:|---:|---:|---:|
+| AWS | 10,000 | 3 | 1 | 1 | 4 | 12 |
+| Microsoft Azure | 1,000,000 | 7 | 0 | 0 | 1 | 13 |
+
+**Verified AWS transformation:** all 10,000 observed `lineItem/LineItemType` values were non-null and equal to `Usage`. The explicit crosswalk maps `Usage → Usage`, which is an allowed FOCUS 1.0 ChargeCategory value. No unmapped values were observed. This verifies only this ChargeCategory mapping for the audited source rows.
+
+**AWS gaps:** BillingAccountId, BillingAccountName, ChargeClass, ChargePeriodEnd, ChargePeriodStart, ContractedCost, InvoiceIssuer, ListCost, PricingQuantity, PricingUnit, Publisher and ServiceCategory remain unavailable from established source evidence.
+
+**Microsoft Azure gaps:** BillingAccountName, BillingPeriodEnd, BillingPeriodStart, ChargeCategory, ChargeClass, ChargeDescription, ContractedCost, InvoiceIssuer, ListCost, PricingQuantity, PricingUnit, Publisher and ServiceCategory remain unavailable from established source evidence.
+
+The seven Azure direct candidates and three AWS direct candidates are still candidates, not semantic proof. Project assumptions are not provider-supplied evidence. In particular, the synthetic currency and EffectiveCost estimates in the normalization pipeline do not establish FOCUS conformance.
+
+The machine-readable results are written locally by the audit to:
+- `data/processed/focus_10_mapping_validation.json`
+- `data/processed/focus_10_mandatory_field_matrix.csv`
+
+**Audit conclusion: the mandatory-field evidence audit completed successfully; FOCUS 1.0 conformance remains NOT ESTABLISHED.** The remaining gaps require better source data or independently validated derivations. Do not fill them with guessed values.
