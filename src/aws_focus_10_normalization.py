@@ -2,12 +2,13 @@
 from pathlib import Path
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
-SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock_10000_backup.csv"
-OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_10k_candidate.csv"
+SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock.csv"
+OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_integration.csv"
+METADATA_FILE = BASE_DIR / "outputs" / "aws_source_metadata.csv"
 
-REQUIRED_COLUMNS = [
+SOURCE_COLUMNS = [
     "bill/BillingPeriodStartDate",
     "bill/BillingPeriodEndDate",
     "lineItem/UsageAccountId",
@@ -23,112 +24,96 @@ REQUIRED_COLUMNS = [
     "lineItem/ResourceId",
 ]
 
-NUMERIC_COLUMNS = [
-    "lineItem/UsageAmount",
-    "lineItem/UnblendedRate",
-    "lineItem/UnblendedCost",
+INTEGRATION_COLUMNS = [
+    "BillingAccountId",
+    "SubAccountId",
+    "ProviderName",
+    "ServiceName",
+    "ResourceId",
+    "RegionName",
+    "ConsumedQuantity",
+    "ConsumedUnit",
+    "BillingCurrency",
+    "BilledCost",
+    "ChargePeriodStart",
+    "ChargePeriodEnd",
+    "EffectiveCost",
+    "ServiceCategory",
+    "ChargeCategory",
+    "BillingAccountName",
+    "SubAccountName",
+    "RegionId",
 ]
 
 
 def main():
     if not SOURCE_FILE.is_file():
-        raise FileNotFoundError(f"Source dataset not found: {SOURCE_FILE}")
+        raise FileNotFoundError(f"Canonical source not found: {SOURCE_FILE}")
 
-    # Read the original source. Never write to this file.
     source = pd.read_csv(
         SOURCE_FILE,
-        dtype={
-            "lineItem/UsageAccountId": "string",
-            "lineItem/ResourceId": "string",
-        },
+        dtype=str,
+        keep_default_na=False,
     )
 
-    missing_columns = set(REQUIRED_COLUMNS) - set(source.columns)
-    if missing_columns:
-        raise ValueError(f"Missing source columns: {sorted(missing_columns)}")
+    if list(source.columns) != SOURCE_COLUMNS:
+        raise ValueError(
+            "Unexpected source columns or column order.\n"
+            f"Expected: {SOURCE_COLUMNS}\n"
+            f"Found: {list(source.columns)}"
+        )
 
     if source.empty:
         raise ValueError("Source dataset is empty.")
 
-    if source[REQUIRED_COLUMNS].isna().any().any():
-        raise ValueError("Source contains NULL values in required columns.")
+    # Keep an exact column-for-column copy of the original AWS fields
+    # for traceability. This does not modify the original source file.
+    metadata = source.copy()
 
-    # Parse dates strictly.
-    start = pd.to_datetime(
-        source["bill/BillingPeriodStartDate"], errors="raise"
+    # Build the common 18-column integration schema.
+    # Unsupported fields are deliberately left empty rather than guessed.
+    normalized = pd.DataFrame(index=source.index)
+
+    for column in INTEGRATION_COLUMNS:
+        normalized[column] = pd.NA
+
+    # Supported mappings based on the finalized AWS mapping document.
+    normalized["ProviderName"] = "AWS"
+    normalized["ResourceId"] = source["lineItem/ResourceId"]
+    normalized["RegionId"] = source["product/region"]
+
+    # The source contains Usage for all records.
+    normalized["ChargeCategory"] = source["lineItem/LineItemType"].map(
+        {"Usage": "Usage"}
     )
-    end = pd.to_datetime(
-        source["bill/BillingPeriodEndDate"], errors="raise"
-    )
 
-    if not (start < end).all():
-        raise ValueError("Invalid billing period: every start must precede its end.")
-
-    # Validate source numeric fields before copying them.
-    numeric_values = {}
-    for column in NUMERIC_COLUMNS:
-        numeric_values[column] = pd.to_numeric(
-            source[column], errors="raise"
-        )
-        if numeric_values[column].isna().any():
-            raise ValueError(f"NULL numeric values found in {column}.")
-
-    charge_category = source["lineItem/LineItemType"].map({
-        "Usage": "Usage"
-    })
-
-    if charge_category.isna().any():
+    if normalized["ChargeCategory"].isna().any():
         raise ValueError("Unsupported LineItemType value found.")
 
-    normalized = pd.DataFrame({
-        "BillingPeriodStart": start,
-        "BillingPeriodEnd": end,
-        "ChargeCategory": charge_category,
-        "RegionId": source["product/region"].astype("string"),
-        "ResourceId": source["lineItem/ResourceId"].astype("string"),
-        "AwsUsageAccountId": source["lineItem/UsageAccountId"].astype("string"),
-        "AwsProductCode": source["lineItem/ProductCode"].astype("string"),
-        "AwsServiceCode": source["product/servicecode"].astype("string"),
-        "AwsUsageType": source["lineItem/UsageType"].astype("string"),
-        "AwsOperation": source["lineItem/Operation"].astype("string"),
-        "AwsUsageAmount": numeric_values["lineItem/UsageAmount"],
-        "AwsUnblendedRate": numeric_values["lineItem/UnblendedRate"],
-        "AwsUnblendedCost": numeric_values["lineItem/UnblendedCost"],
-        "AwsLineItemType": source["lineItem/LineItemType"].astype("string"),
-    })
+    if list(normalized.columns) != INTEGRATION_COLUMNS:
+        raise ValueError("Integration output schema does not match.")
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+
     normalized.to_csv(OUTPUT_FILE, index=False)
+    metadata.to_csv(METADATA_FILE, index=False)
 
-    print("\n===== AWS FOCUS 1.0 CANDIDATE NORMALIZATION =====")
+    print("\n===== AWS FOCUS 1.0 INTEGRATION NORMALIZATION =====")
     print(f"Source file       : {SOURCE_FILE}")
-    print(f"Source records    : {len(source)}")
-    print(f"Output records    : {len(normalized)}")
+    print(f"Source records    : {len(source):,}")
     print(f"Source columns    : {len(source.columns)}")
-    print(f"Output columns    : {len(normalized.columns)}")
-    print(f"Output file       : {OUTPUT_FILE}")
-
-    print("\n===== DATA TYPE CHECKS =====")
-    print("Billing dates parsed successfully: PASS")
-    print("Usage amount is numeric:", pd.api.types.is_numeric_dtype(normalized["AwsUsageAmount"]))
-    print("Unblended rate is numeric:", pd.api.types.is_numeric_dtype(normalized["AwsUnblendedRate"]))
-    print("Unblended cost is numeric:", pd.api.types.is_numeric_dtype(normalized["AwsUnblendedCost"]))
-    print("Account and resource IDs preserved as strings: PASS")
-
-    print("\n===== BILLING PERIOD CHECKS =====")
-    print("All billing periods have start before end: PASS")
-    print(f"Billing period start: {start.min()}")
-    print(f"Billing period end  : {end.max()}")
-
-    print("\n===== COST HANDLING =====")
-    print("BilledCost: NOT MAPPED")
-    print("EffectiveCost: NOT MAPPED")
-    print("AwsUnblendedCost: Preserved as AWS source metadata")
-    print("No FOCUS cost values were fabricated.")
-
-    print("\nPartial FOCUS 1.0 candidate generated.")
-    print("This is NOT a fully FOCUS 1.0 compliant dataset.")
-
+    print(f"Integration file  : {OUTPUT_FILE}")
+    print(f"Integration rows  : {len(normalized):,}")
+    print(f"Integration cols  : {len(normalized.columns)}")
+    print(f"Metadata file     : {METADATA_FILE}")
+    print(f"Metadata rows     : {len(metadata):,}")
+    print("\nMapped fields:")
+    print("- ProviderName = AWS")
+    print("- ResourceId = lineItem/ResourceId")
+    print("- RegionId = product/region")
+    print("- ChargeCategory = Usage")
+    print("\nUnsupported fields remain empty; no cost or date values were invented.")
+    print("Original source CSV and DuckDB were not modified.")
 
 if __name__ == "__main__":
     main()
