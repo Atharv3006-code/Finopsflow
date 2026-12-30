@@ -411,7 +411,7 @@ Current implementation decision:
 
 The current detailed review is maintained in `docs/focus_10_field_mapping_analysis.md`. The read-only full-dataset profiling utility is `src/focus_10_source_profile.py`.
 
-**Current status:** FOCUS 1.0 remains the target. Full FOCUS conformance is not established. The previous 17-column normalized output remains interim staging only.
+**Current status:** FOCUS 1.0 remains the target. Full FOCUS conformance is not established. The current 18-column normalized output remains interim analytics staging only; it is not a complete FOCUS 1.0 dataset.
 
 
 ## 13. Final Week 2 correction and audit status — 30 December 2026
