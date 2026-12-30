@@ -48,6 +48,7 @@ AZURE_ASSUMPTION = (
 
 COMMON_COLUMNS = [
     "ProviderName",
+    "ChargeCategory",
     "BillingAccountId",
     "SubAccountId",
     "ServiceName",
@@ -110,6 +111,10 @@ def normalize_aws():
 
     normalized = pd.DataFrame(index=df.index)
     normalized["ProviderName"] = "AWS"
+    # The full-dataset audit verified every observed LineItemType as Usage.
+    normalized["ChargeCategory"] = df["lineItem/LineItemType"].map({"Usage": "Usage"})
+    if normalized["ChargeCategory"].isna().any():
+        raise ValueError("AWS ChargeCategory crosswalk produced unmapped or null values.")
 
     # The sample has only one account identifier; payer/linked-account
     # hierarchy is not available, so BillingAccountId remains unresolved.
@@ -179,6 +184,8 @@ def normalize_azure():
 
     normalized = pd.DataFrame(index=df.index)
     normalized["ProviderName"] = df["ProviderName"]
+    # Azure source has no explicit ChargeCategory or validated crosswalk.
+    normalized["ChargeCategory"] = pd.NA
     normalized["BillingAccountId"] = df["BillingAccountId"]
     normalized["SubAccountId"] = df["SubAccountId"]
     normalized["ServiceName"] = df["ServiceName"]
@@ -238,11 +245,17 @@ def main():
             "currency_assumption": AWS_SYNTHETIC_CURRENCY,
             "effective_cost_assumption": AWS_ASSUMPTION,
             "source_cost_field": "lineItem/UnblendedCost",
+            "charge_category": {
+                "source_field": "lineItem/LineItemType",
+                "crosswalk": {"Usage": "Usage"},
+                "validation": "All source values checked; only Usage observed.",
+            },
             "reconciliation": "UsageAmount * UnblendedRate checked within 1e-5",
         },
         "Azure": {
             "effective_cost_assumption": AZURE_ASSUMPTION,
             "source_cost_field": "BilledCost",
+            "charge_category": "Not available; source has no explicit field or validated crosswalk.",
         },
         "outputs": {
             "aws": str(aws_output.relative_to(BASE_DIR)),
