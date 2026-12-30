@@ -139,3 +139,30 @@ These counts are a result of the audit's current mapping dictionary, not a final
 **FOCUS 1.0 remains the only project target. Full conformance is not established.** Azure has stronger direct source candidates for account, currency, charge-period and billed-cost fields. AWS has candidates for billing period, service, resource, region, consumed quantity and subaccount, but important account, currency, charge-period and cost semantics remain unresolved.
 
 No original dataset or shared DuckDB has been modified by this analysis. No missing values have been fabricated. The 17-column unified file remains interim analytics staging only.
+
+
+## 10. Superseding update — full-dataset mandatory-field audit, 30 December 2026
+
+This section updates the preliminary candidate counts and validation sequence in Sections 7–9. The complete 21-field mandatory register was audited against the full local AWS and Azure source datasets using `src/focus_10_mapping_validation.py`.
+
+| Provider | Rows audited | DIRECT_CANDIDATE | VERIFIED_TRANSFORMATION | TRANSFORMATION_CANDIDATE | PROJECT_ASSUMPTION | NOT_AVAILABLE |
+|---|---:|---:|---:|---:|---:|---:|
+| AWS | 10,000 | 3 | 1 | 1 | 4 | 12 |
+| Microsoft Azure | 1,000,000 | 7 | 0 | 0 | 1 | 13 |
+
+### Verified mapping
+
+AWS `lineItem/LineItemType` was checked across all 10,000 records. Every value was non-null and equal to `Usage`; the explicit crosswalk maps it to the allowed FOCUS 1.0 `ChargeCategory=Usage`. The result is `VERIFIED_TRANSFORMATION`. This is a field-level result only and does not establish dataset conformance.
+
+### Remaining mandatory gaps
+
+- **AWS (12):** BillingAccountId, BillingAccountName, ChargeClass, ChargePeriodEnd, ChargePeriodStart, ContractedCost, InvoiceIssuer, ListCost, PricingQuantity, PricingUnit, Publisher and ServiceCategory.
+- **Microsoft Azure (13):** BillingAccountName, BillingPeriodEnd, BillingPeriodStart, ChargeCategory, ChargeClass, ChargeDescription, ContractedCost, InvoiceIssuer, ListCost, PricingQuantity, PricingUnit, Publisher and ServiceCategory.
+
+Candidate mappings remain subject to semantic validation. The audit's `PROJECT_ASSUMPTION` status is not provider evidence. The normalization pipeline currently creates explicitly documented synthetic estimates for selected cost/currency fields for analytics integration testing; these estimates must not be represented as provider-reported FOCUS values. The original source cost measures remain traceable through `SourceCost` and `SourceCostType`.
+
+### Updated conclusion and next action
+
+The source audit and narrow AWS ChargeCategory crosswalk validation are complete. The remaining gaps cannot be closed from the current source fields without additional evidence or source data. The next legitimate project step is to preserve the gap register, assess applicable Conditional columns separately, and obtain suitable source fields before attempting a complete 43-column FOCUS output. Do not manufacture mandatory values to force a conformance result.
+
+**FOCUS 1.0 conformance: NOT ESTABLISHED.** This audit is not the official FOCUS Validator.
