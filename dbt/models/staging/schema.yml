@@ -1,14 +1,30 @@
-﻿version: 2
+version: 2
 
 models:
   - name: stg_focus_billing
     description: "Standardizes the FOCUS billing dataset."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null
 
   - name: stg_aws_billing
-    description: "Standardizes AWS Cost and Usage Report data."
+    description: "Standardizes AWS CUR data. UnblendedCost is used as the available AWS cost measure."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null
 
   - name: stg_azure_billing
     description: "Standardizes Azure billing data."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null
 
   - name: stg_azure_generated_billing
     description: "Standardizes generated Azure billing data."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null

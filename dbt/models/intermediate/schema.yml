@@ -1,5 +1,9 @@
-﻿version: 2
+version: 2
 
 models:
   - name: int_billing_union
-    description: "Combines standardized billing records from FOCUS, AWS, and Azure sources."
+    description: "Combines standardized billing records from FOCUS, AWS, and both non-overlapping Azure datasets."
+    columns:
+      - name: ProviderName
+        tests:
+          - not_null

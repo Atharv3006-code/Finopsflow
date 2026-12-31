@@ -1,19 +1,84 @@
-﻿-- Azure source overlap validation:
--- Both datasets contain 1,000,000 rows.
--- Normalized exact row comparison returned zero matches.
--- Normalized billing-key comparison also returned zero matches.
--- Retain both sources while preserving separate staging models.
+-- Standardized 16-column multi-cloud billing union.
+-- Source-specific unavailable fields remain NULL in staging models.
 
-select * from {{ ref('stg_focus_billing') }}
+select
+    BillingAccountId,
+    SubAccountId,
+    ProviderName,
+    ServiceName,
+    ResourceId,
+    RegionName,
+    BillingCurrency,
+    BilledCost,
+    EffectiveCost,
+    UsageQuantity,
+    UsageUnit,
+    ChargePeriodStart,
+    ChargePeriodEnd,
+    ServiceCategory,
+    ChargeCategory,
+    ChargeClass
+from {{ ref('stg_focus_billing') }}
 
 union all
 
-select * from {{ ref('stg_aws_billing') }}
+select
+    BillingAccountId,
+    SubAccountId,
+    ProviderName,
+    ServiceName,
+    ResourceId,
+    RegionName,
+    BillingCurrency,
+    BilledCost,
+    EffectiveCost,
+    UsageQuantity,
+    UsageUnit,
+    ChargePeriodStart,
+    ChargePeriodEnd,
+    ServiceCategory,
+    ChargeCategory,
+    ChargeClass
+from {{ ref('stg_aws_billing') }}
 
 union all
 
-select * from {{ ref('stg_azure_billing') }}
+select
+    BillingAccountId,
+    SubAccountId,
+    ProviderName,
+    ServiceName,
+    ResourceId,
+    RegionName,
+    BillingCurrency,
+    BilledCost,
+    EffectiveCost,
+    UsageQuantity,
+    UsageUnit,
+    ChargePeriodStart,
+    ChargePeriodEnd,
+    ServiceCategory,
+    ChargeCategory,
+    ChargeClass
+from {{ ref('stg_azure_billing') }}
 
 union all
 
-select * from {{ ref('stg_azure_generated_billing') }}
+select
+    BillingAccountId,
+    SubAccountId,
+    ProviderName,
+    ServiceName,
+    ResourceId,
+    RegionName,
+    BillingCurrency,
+    BilledCost,
+    EffectiveCost,
+    UsageQuantity,
+    UsageUnit,
+    ChargePeriodStart,
+    ChargePeriodEnd,
+    ServiceCategory,
+    ChargeCategory,
+    ChargeClass
+from {{ ref('stg_azure_generated_billing') }}

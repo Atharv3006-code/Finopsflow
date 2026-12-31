@@ -1,4 +1,10 @@
-﻿select
+-- NULL cost policy:
+-- SUM ignores individual NULL cost values.
+-- If every cost in a group is NULL, the aggregate remains NULL.
+-- Missing costs are not converted to zero because zero and unknown
+-- represent different financial meanings.
+
+select
     ProviderName,
     ServiceCategory,
     BillingCurrency,
