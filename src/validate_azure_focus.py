@@ -252,13 +252,16 @@ def main() -> int:
             "expected_absent": True,
         }
 
-        # Overall checks. Nulls are reported, not automatically treated as
-        # failures, because the correct null policy depends on the source.
+        # Overall checks: all required mapped fields must be non-null,
+        # source and normalized row/cost totals must match, and every
+        # full-row duplicate and invalid period check must pass.
+        nulls_are_zero = all(value == 0 for value in q03.values())
         checks = {
             "row_count_match": bool(q08["row_count_match"]),
             "billed_cost_total_match": bool(q08["cost_total_match"]),
             "no_exact_duplicate_extra_rows": q04 == 0,
             "no_invalid_charge_period_rows": q07 == 0,
+            "required_mapped_fields_have_no_nulls": nulls_are_zero,
             "forbidden_fields_absent": len(forbidden) == 0,
             "expected_columns_present": len(missing_columns) == 0,
         }
