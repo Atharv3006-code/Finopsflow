@@ -7,31 +7,24 @@ from pathlib import Path
 
 import pandas as pd
 
+from focus_schema_contract import (
+    ALLOWED_CHARGE_CATEGORIES,
+    COMMON_COLUMNS,
+    COST_COLUMNS,
+    EXPECTED_PROVIDER_COUNTS,
+    SCHEMA_VERSION,
+    STAGING_STAGING_REQUIRED_COLUMNS,
+)
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 AWS_FILE = BASE_DIR / "data" / "processed" / "aws_focus_normalized.csv"
 AZURE_FILE = BASE_DIR / "data" / "processed" / "azure_focus_normalized.csv"
 OUTPUT_DIR = BASE_DIR / "data" / "processed"
 OUTPUT_FILE = OUTPUT_DIR / "unified_billing.csv"
 
-COST_COLUMNS = ["BilledCost", "EffectiveCost", "SourceCost"]
-EXPECTED_COLUMNS = [
-    "ProviderName", "ChargeCategory", "BillingAccountId", "SubAccountId",
-    "ServiceName", "ResourceId", "RegionName", "ConsumedQuantity",
-    "ConsumedUnit", "BillingPeriodStart", "BillingPeriodEnd",
-    "ChargePeriodStart", "ChargePeriodEnd", "BillingCurrency",
-    "BilledCost", "EffectiveCost", "SourceCost", "SourceCostType",
-]
-EXPECTED_PROVIDER_COUNTS = {"AWS": 10_000, "Microsoft": 1_000_000}
+# Schema, provider counts and validation fields are imported from the
+# canonical contract shared with focus_normalization.py.
 
-REQUIRED_COLUMNS = [
-    "ProviderName",
-    "ChargeCategory",
-    "BillingCurrency",
-    "BilledCost",
-    "EffectiveCost",
-    "SourceCost",
-    "SourceCostType",
-]
 
 
 def load_data():
@@ -49,7 +42,7 @@ def load_data():
 def validate_schema(aws, azure):
     if list(aws.columns) != list(azure.columns):
         raise ValueError("AWS and Azure schemas do not match!")
-    if list(aws.columns) != EXPECTED_COLUMNS:
+    if list(aws.columns) != COMMON_COLUMNS:
         raise ValueError(
             "Normalized staging schema does not match the approved 18-column "
             f"contract. Expected {EXPECTED_COLUMNS}; received {list(aws.columns)}"
@@ -57,7 +50,7 @@ def validate_schema(aws, azure):
     missing = [column for column in REQUIRED_COLUMNS if column not in aws.columns]
     if missing:
         raise ValueError(f"Required staging columns missing: {missing}")
-    print("Common 18-column staging schema validation: PASSED")
+    print(f"Common schema {SCHEMA_VERSION} ({len(COMMON_COLUMNS)} columns): PASSED")
 
 
 def integrate_data(aws, azure):
@@ -98,7 +91,7 @@ def validate_data(df, aws_count, azure_count):
 
     print("\nChargeCategory validation")
     print("------------------------------")
-    allowed_categories = {"Usage", "Purchase", "Tax", "Credit", "Adjustment"}
+    allowed_categories = ALLOWED_CHARGE_CATEGORIES
     observed_categories = set(df["ChargeCategory"].dropna().astype(str).unique())
     invalid_categories = sorted(observed_categories - allowed_categories)
     if invalid_categories:
@@ -133,7 +126,7 @@ def validate_data(df, aws_count, azure_count):
         .apply(lambda values: int(values.isna().sum()))
         .to_string()
     )
-    print("EffectiveCost status: POPULATED - synthetic estimate; semantic validation required")
+    print("EffectiveCost status: PROJECT_ASSUMPTION - synthetic estimate; not provider-verified FOCUS EffectiveCost")
 
     print("\nCurrency distribution")
     print("------------------------------")
