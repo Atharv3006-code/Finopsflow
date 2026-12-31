@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from focus_schema_contract import COMMON_COLUMNS, SCHEMA_VERSION, CONFORMANCE_STATUS
+
 # --------------------------------------------------
 # 1. PROJECT PATHS AND EXPLICIT SYNTHETIC ASSUMPTIONS
 # --------------------------------------------------
@@ -45,28 +47,8 @@ AZURE_ASSUMPTION = (
 # --------------------------------------------------
 # 2. COMMON TARGET SCHEMA
 # --------------------------------------------------
-
-COMMON_COLUMNS = [
-    "ProviderName",
-    "ChargeCategory",
-    "BillingAccountId",
-    "SubAccountId",
-    "ServiceName",
-    "ResourceId",
-    "RegionName",
-    "ConsumedQuantity",
-    "ConsumedUnit",
-    "BillingPeriodStart",
-    "BillingPeriodEnd",
-    "ChargePeriodStart",
-    "ChargePeriodEnd",
-    "BillingCurrency",
-    "BilledCost",
-    "EffectiveCost",
-    "SourceCost",
-    "SourceCostType",
-]
-
+# The schema is defined once in src/focus_schema_contract.py so every
+# provider normalizer and the integration validator use the same contract.
 
 # --------------------------------------------------
 # 3. AWS NORMALIZATION
@@ -252,7 +234,9 @@ def main():
 
     manifest = {
         "model_type": "synthetic_normalization_assumptions",
-        "focus_conformance_status": "NOT_ESTABLISHED",
+        "focus_conformance_status": CONFORMANCE_STATUS,
+        "integration_schema_version": SCHEMA_VERSION,
+        "integration_columns": COMMON_COLUMNS,
         "warning": (
             "EffectiveCost values are synthetic estimates based on explicit "
             "project assumptions, not provider-reported FOCUS values."
