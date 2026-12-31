@@ -57,3 +57,39 @@ The existing 17-column unified schema is retained as interim project analytics o
 ## 7. Current status
 
 The previous 17-column integration remains available for interim analytics. FOCUS 1.0 source-field audit and full value-level validation are separate pending steps. No claim of full FOCUS 1.0 conformance is made yet.
+
+
+## 8. Canonical interim integration contract — 31 December 2026
+
+The shared staging schema is now defined once in `src/focus_schema_contract.py`
+with version `finopsflow-interim-18-v1`. Both
+`src/focus_normalization.py` and `src/unify_billing_data.py` import the same
+column list and validation constants. This prevents the AWS/Azure normalizer
+and integration validator from silently drifting to different schemas.
+
+The 18 columns, in exact order, are:
+
+`ProviderName`, `ChargeCategory`, `BillingAccountId`, `SubAccountId`,
+`ServiceName`, `ResourceId`, `RegionName`, `ConsumedQuantity`,
+`ConsumedUnit`, `BillingPeriodStart`, `BillingPeriodEnd`,
+`ChargePeriodStart`, `ChargePeriodEnd`, `BillingCurrency`,
+`BilledCost`, `EffectiveCost`, `SourceCost`, `SourceCostType`.
+
+The contract also centralizes expected source row counts (AWS 10,000; Microsoft
+1,000,000), the allowed observed ChargeCategory values, and the fields used by
+staging integrity checks. These are project integration checks; they do not
+override FOCUS 1.0 semantic definitions or mandatory-field requirements.
+
+Cost provenance remains explicit:
+- AWS `UnblendedCost` and Azure `BilledCost` are retained as `SourceCost`
+  with `SourceCostType`.
+- Interim `BilledCost` / `EffectiveCost` population remains a synthetic
+  project assumption in the current pipeline. It is not provider-verified
+  FOCUS cost evidence.
+- `FOCUS conformance_status` remains `NOT_ESTABLISHED`.
+
+**Local regression execution is still required** after pulling this commit:
+run `python src/focus_normalization.py`, then
+`python src/unify_billing_data.py`. Verify the generated 10,000 AWS and
+1,000,000 Microsoft rows and the 18-column order. Do not alter raw input files
+or the shared DuckDB during this regression.
