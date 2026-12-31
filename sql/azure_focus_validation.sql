@@ -27,14 +27,18 @@ SELECT
   COUNT(*) FILTER (WHERE ChargePeriodEnd IS NULL) AS null_charge_period_end
 FROM read_parquet('data/processed/azure_focus_normalized.parquet');
 
--- Q04: exact duplicate extra rows
-SELECT COALESCE(SUM(n - 1), 0) AS duplicate_extra_rows
-FROM (
-  SELECT COUNT(*) AS n
-  FROM read_parquet('data/processed/azure_focus_normalized.parquet')
-  GROUP BY ALL
-  HAVING COUNT(*) > 1
-);
+-- Q04: exact full-row duplicate extra rows.
+-- DISTINCT compares every normalized output column, not an aggregate-only group.
+SELECT
+  (SELECT COUNT(*)
+   FROM read_parquet('data/processed/azure_focus_normalized.parquet'))
+  -
+  (SELECT COUNT(*)
+   FROM (
+     SELECT DISTINCT *
+     FROM read_parquet('data/processed/azure_focus_normalized.parquet')
+   ) AS distinct_rows)
+  AS duplicate_extra_rows;
 
 -- Q05: preserved BilledCost aggregate
 SELECT
