@@ -1,13 +1,14 @@
 {
-  "generated_at_utc": "2026-12-30T07:06:36.458708+00:00",
+  "generated_at_utc": "2026-12-31T14:08:54.082680+00:00",
   "source_csv": "C:\\Users\\91960\\OneDrive\\Desktop\\DA\\Finopsflow\\data\\raw\\azure_billing_1m.csv",
   "normalized_parquet": "C:\\Users\\91960\\OneDrive\\Desktop\\DA\\Finopsflow\\data\\processed\\azure_focus_normalized.parquet",
   "database_mode": "in-memory (shared database untouched)",
   "checks": {
     "row_count_match": true,
     "billed_cost_total_match": true,
-    "no_exact_duplicate_extra_rows": false,
+    "no_exact_duplicate_extra_rows": true,
     "no_invalid_charge_period_rows": true,
+    "required_mapped_fields_have_no_nulls": true,
     "forbidden_fields_absent": true,
     "expected_columns_present": true
   },
@@ -128,8 +129,87 @@
       "null_charge_period_end": 0
     },
     "Q04_exact_duplicates": {
-      "duplicate_extra_rows": 999999
+      "total_rows": 1000000,
+      "distinct_rows": 1000000,
+      "duplicate_extra_rows": 0
     },
+    "Q04B_source_exact_duplicates": {
+      "total_source_rows": 1000000,
+      "distinct_source_rows": 1000000,
+      "source_duplicate_extra_rows": 0
+    },
+    "Q04C_sample_distinct_normalized_rows": [
+      {
+        "BillingAccountId": "MOCK-BA-0004",
+        "SubAccountId": "11e4de37-84c5-02ed-0ea8-ebe41f6bed47",
+        "ProviderName": "Microsoft",
+        "ServiceName": "Azure Functions",
+        "ResourceId": "/subscriptions/11e4de37-84c5-02ed-0ea8-ebe41f6bed47/resourceGroups/rg-mock-09/providers/Microsoft.Web/sites/func-mock-04733",
+        "RegionName": "eastus",
+        "ConsumedQuantity": "10.0798000000",
+        "ConsumedUnit": "1M Executions",
+        "BillingCurrency": "USD",
+        "BilledCost": "1.9422000000",
+        "ChargePeriodStart": "2025-02-11T00:00:00",
+        "ChargePeriodEnd": "2025-02-12T00:00:00"
+      },
+      {
+        "BillingAccountId": "MOCK-BA-0001",
+        "SubAccountId": "1066070b-41b1-6889-39a6-3f14eb7cdeb7",
+        "ProviderName": "Microsoft",
+        "ServiceName": "Blob Storage",
+        "ResourceId": "/subscriptions/1066070b-41b1-6889-39a6-3f14eb7cdeb7/resourceGroups/rg-mock-15/providers/Microsoft.Storage/storageAccounts/stblob-mock-03739",
+        "RegionName": "southeastasia",
+        "ConsumedQuantity": "5754.5844000000",
+        "ConsumedUnit": "GB",
+        "BillingCurrency": "USD",
+        "BilledCost": "3.4932000000",
+        "ChargePeriodStart": "2025-11-14T00:00:00",
+        "ChargePeriodEnd": "2025-11-15T00:00:00"
+      },
+      {
+        "BillingAccountId": "MOCK-BA-0004",
+        "SubAccountId": "11e4de37-84c5-02ed-0ea8-ebe41f6bed47",
+        "ProviderName": "Microsoft",
+        "ServiceName": "App Service",
+        "ResourceId": "/subscriptions/11e4de37-84c5-02ed-0ea8-ebe41f6bed47/resourceGroups/rg-mock-20/providers/Microsoft.Web/serverfarms/app-mock-03019",
+        "RegionName": "southeastasia",
+        "ConsumedQuantity": "4.0868000000",
+        "ConsumedUnit": "Hours",
+        "BillingCurrency": "USD",
+        "BilledCost": "0.3506000000",
+        "ChargePeriodStart": "2025-12-05T00:00:00",
+        "ChargePeriodEnd": "2025-12-06T00:00:00"
+      },
+      {
+        "BillingAccountId": "MOCK-BA-0005",
+        "SubAccountId": "474cd45e-9029-f796-6456-c6c9c0a45906",
+        "ProviderName": "Microsoft",
+        "ServiceName": "Azure SQL Database",
+        "ResourceId": "/subscriptions/474cd45e-9029-f796-6456-c6c9c0a45906/resourceGroups/rg-mock-11/providers/Microsoft.Sql/servers/databases/sqldb-mock-01585",
+        "RegionName": "australiaeast",
+        "ConsumedQuantity": "6.0267000000",
+        "ConsumedUnit": "Hours",
+        "BillingCurrency": "USD",
+        "BilledCost": "3.3288000000",
+        "ChargePeriodStart": "2025-11-15T00:00:00",
+        "ChargePeriodEnd": "2025-11-16T00:00:00"
+      },
+      {
+        "BillingAccountId": "MOCK-BA-0001",
+        "SubAccountId": "616d0697-de2d-2238-649d-c151dbd64ba0",
+        "ProviderName": "Microsoft",
+        "ServiceName": "Virtual Machines",
+        "ResourceId": "/subscriptions/616d0697-de2d-2238-649d-c151dbd64ba0/resourceGroups/rg-mock-01/providers/Microsoft.Compute/virtualMachines/vm-mock-03675",
+        "RegionName": "centralindia",
+        "ConsumedQuantity": "13.3243000000",
+        "ConsumedUnit": "Hours",
+        "BillingCurrency": "USD",
+        "BilledCost": "4.1888000000",
+        "ChargePeriodStart": "2025-06-12T00:00:00",
+        "ChargePeriodEnd": "2025-06-13T00:00:00"
+      }
+    ],
     "Q05_billed_cost_aggregate": {
       "rows": 1000000,
       "total_billed_cost": "4463133.0793000000",
@@ -160,5 +240,5 @@
       "expected_absent": true
     }
   },
-  "overall_pass": false
+  "overall_pass": true
 }
