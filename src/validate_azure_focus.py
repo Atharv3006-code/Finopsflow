@@ -154,16 +154,18 @@ def main() -> int:
         )[0]
         report["results"]["Q03_null_counts"] = q03
 
-        # Q04: exact duplicate extra rows
+        # Q04: exact full-row duplicate extra rows.
+        # DISTINCT is applied to every column in the normalized Parquet file.
         q04 = con.execute(
             f"""
-            SELECT COALESCE(SUM(n - 1), 0) AS duplicate_extra_rows
-            FROM (
-                SELECT COUNT(*) AS n
-                FROM read_parquet('{parquet_sql}')
-                GROUP BY ALL
-                HAVING COUNT(*) > 1
-            )
+            SELECT
+                (SELECT COUNT(*) FROM read_parquet('{parquet_sql}'))
+                -
+                (SELECT COUNT(*) FROM (
+                    SELECT DISTINCT *
+                    FROM read_parquet('{parquet_sql}')
+                ) AS distinct_rows)
+                AS duplicate_extra_rows
             """
         ).fetchone()[0]
         report["results"]["Q04_exact_duplicates"] = {
