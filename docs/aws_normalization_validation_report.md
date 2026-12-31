@@ -1,250 +1,195 @@
-# AWS FOCUS 1.0 Integration - Validation Report
+
+# AWS FOCUS Interim Normalization Validation Report
+
+**Project:** FinOpsFlow  
+**Provider:** Amazon Web Services (AWS)  
+**Date:** 31 December 2026  
+**Schema:** `finopsflow-interim-18-v1`  
+**Conformance status:** NOT ESTABLISHED
 
 ## 1. Objective
 
-This report documents the AWS Cost and Usage Report (CUR) normalization process into a common 18-column FOCUS 1.0 staging schema.
+Normalize the canonical AWS CUR mock dataset into the project's
+common interim 18-column integration schema.
 
-The implementation follows these principles:
+The normalization preserves the original AWS source fields in a
+separate metadata output and avoids inventing unsupported billing
+values.
 
-- Preserve the original AWS source data.
-- Map only fields supported by available source evidence.
-- Preserve AWS-specific fields in source metadata.
-- Do not fabricate unavailable FOCUS values.
-- Validate output against the actual selected source record count.
-- Keep the shared DuckDB database unchanged.
+This is an interim integration mapping, not a claim of complete
+FOCUS 1.0 conformance.
 
-**Important:** This is a partially mapped FOCUS 1.0 staging dataset, not a fully FOCUS 1.0-compliant dataset.
+## 2. Source dataset
 
-## 2. Source Dataset
-
-The established canonical source path is:
-
-`data/aws/aws_cur_mock.csv`
-
-The local inspection and execution identified the following:
-
-| Property | Observed result |
-|---|---:|
-| Source records | 1,000,000 |
-| Source columns | 13 |
-| Missing values | 0 |
-| Exact duplicate records | 0 |
-| Unique AWS services | 5 |
-| Unique AWS accounts | 5 |
-| Line item types | Usage only |
-| Billing period | November 2026 |
-| Dataset type | Synthetic / Mock |
-
-### Dataset discrepancy
-
-The earlier AWS mapping documentation references a separate 10,000-record file:
-
-`data/aws/aws_cur_mock_10000_backup.csv`
-
-The two local datasets have the same 13 column names and matching string-loaded column types, but their sample records and cost totals differ.
-
-| Property | Canonical file | 10K backup |
-|---|---:|---:|
-| Records | 1,000,000 | 10,000 |
-| Columns | 13 | 13 |
-| Missing values | 0 | 0 |
-| Exact duplicates | 0 | 0 |
-| UnblendedCost total | 19,495,631.614647 | 196,213.393988 |
-
-The first 10,000 records of the canonical dataset are not identical to the backup dataset.
-
-Git history confirms that the backup file existed in commit `0a16c8a`. It was not present under `data/aws/` in commit `1e1705d`.
-
-The original reason for creating the backup and its final approval status have not been conclusively established.
-
-**Both datasets remain unchanged.** The established canonical path has not been replaced. The final approved dataset remains subject to confirmation by the team lead.
-
-## 3. Implementation Files
-
-| File | Purpose |
+| Property | Verified value |
 |---|---|
-| `src/aws_focus_10_normalization.py` | AWS CUR normalization |
-| `src/test_aws_normalization.py` | Automated unit tests |
-| `src/validate_aws_focus_10.py` | Integration validation |
-| `docs/aws_to_focus_mapping.md` | AWS-to-FOCUS mapping decisions |
-| `outputs/aws_focus_integration.csv` | Normalized integration output |
-| `outputs/aws_source_metadata.csv` | Preserved original AWS source fields |
+| Canonical path | `data/aws/aws_cur_mock.csv` |
+| Records | 10,000 |
+| Source columns | 13 |
+| Duplicate records | 0 |
+| Missing/empty source values | 0 |
+| Line item type | Usage |
 
-## 4. Generated Output Files
+The 10,000-record dataset is byte-for-byte identical to the dataset
+previously committed in Git commit `0a16c8a`.
 
-The normalizer was executed against the established local canonical source.
+Git blob hash:
+`59ac5804a6d75cfa04476b9447e18814eecfdf0b`
 
-| Property | Integration output | Source metadata |
+The previously inspected 1,000,000-record dataset was preserved
+separately as `data/aws/aws_cur_mock_1m_preserved.csv`.
+It was not deleted.
+
+## 3. Output files
+
+| File | Records | Columns |
 |---|---:|---:|
-| File | `aws_focus_integration.csv` | `aws_source_metadata.csv` |
-| Records | 1,000,000 | 1,000,000 |
-| Columns | 18 | 13 |
+| `outputs/aws_focus_integration.csv` | 10,000 | 18 |
+| `outputs/aws_source_metadata.csv` | 10,000 | 13 |
 
-The output and metadata record counts match the selected local source.
+The metadata output retains all original AWS source columns and
+values without modification.
 
-These results describe the current local execution and do not resolve the outstanding dataset approval discrepancy.
+## 4. Common integration schema
 
-## 5. Common FOCUS 1.0 Staging Schema
+The output uses the following exact column order:
 
-The normalized output contains these 18 columns:
+1. ProviderName
+2. ChargeCategory
+3. BillingAccountId
+4. SubAccountId
+5. ServiceName
+6. ResourceId
+7. RegionName
+8. ConsumedQuantity
+9. ConsumedUnit
+10. BillingPeriodStart
+11. BillingPeriodEnd
+12. ChargePeriodStart
+13. ChargePeriodEnd
+14. BillingCurrency
+15. BilledCost
+16. EffectiveCost
+17. SourceCost
+18. SourceCostType
 
-1. BillingAccountId
-2. SubAccountId
-3. ProviderName
-4. ServiceName
-5. ResourceId
-6. RegionName
-7. ConsumedQuantity
-8. ConsumedUnit
-9. BillingCurrency
-10. BilledCost
-11. ChargePeriodStart
-12. ChargePeriodEnd
-13. EffectiveCost
-14. ServiceCategory
-15. ChargeCategory
-16. BillingAccountName
-17. SubAccountName
-18. RegionId
+## 5. AWS source-to-output mapping
 
-Unsupported fields remain empty instead of receiving fabricated values.
-
-## 6. AWS-to-FOCUS Mapping Summary
-
-| AWS CUR source field | FOCUS target | Decision |
+| Integration field | AWS source field / value | Treatment |
 |---|---|---|
-| `lineItem/LineItemType` | ChargeCategory | Observed Usage records map to Usage |
-| `lineItem/ResourceId` | ResourceId | Preserve resource identifier |
-| `product/region` | RegionId | Preserve AWS region identifier |
-| `lineItem/UsageAccountId` | No confirmed target | Preserve in metadata |
-| `lineItem/ProductCode` | No confirmed target | Preserve in metadata |
-| `product/servicecode` | No confirmed target | Preserve in metadata |
-| `lineItem/UsageAmount` | No confirmed target | Preserve in metadata; unit unavailable |
-| `lineItem/UsageType` | No confirmed target | Preserve in metadata |
-| `lineItem/Operation` | No confirmed target | Preserve in metadata |
-| `lineItem/UnblendedRate` | No confirmed target | Preserve in metadata |
-| `lineItem/UnblendedCost` | No confirmed target | Preserve in metadata |
+| ProviderName | Constant `AWS` | Mapped |
+| ChargeCategory | `lineItem/LineItemType` | Usage |
+| BillingAccountId | Not established | Blank |
+| SubAccountId | `lineItem/UsageAccountId` | Mapped |
+| ServiceName | `product/servicecode` | Mapped |
+| ResourceId | `lineItem/ResourceId` | Mapped |
+| RegionName | `product/region` | Mapped |
+| ConsumedQuantity | `lineItem/UsageAmount` | Mapped |
+| ConsumedUnit | Not supplied | Blank |
+| BillingPeriodStart | `bill/BillingPeriodStartDate` | Mapped |
+| BillingPeriodEnd | `bill/BillingPeriodEndDate` | Mapped |
+| ChargePeriodStart | Not supplied | Blank |
+| ChargePeriodEnd | Not supplied | Blank |
+| BillingCurrency | Not established | Blank |
+| BilledCost | Not established | Blank |
+| EffectiveCost | Not established | Blank |
+| SourceCost | `lineItem/UnblendedCost` | Preserved |
+| SourceCostType | Constant `UnblendedCost` | Identifies source measure |
 
-### ProductCode and servicecode decision
+### ProductCode versus servicecode decision
 
-The preliminary column analysis suggested that ProductCode could potentially map to ServiceName. However, the later mapping analysis did not establish a confirmed semantic mapping.
+`product/servicecode` is mapped to the common `ServiceName` field.
 
-Therefore:
+`lineItem/ProductCode` is not substituted for ServiceName.
+It remains preserved in `outputs/aws_source_metadata.csv`.
 
-- ProductCode is preserved in the original AWS metadata.
-- servicecode is preserved in the original AWS metadata.
-- Neither field is currently mapped to ServiceName.
-- Their matching values alone are not sufficient evidence of FOCUS semantic equivalence.
+Both original AWS fields are retained for traceability.
 
-### Cost mapping decision
+## 6. Cost handling
 
-AWS `UnblendedCost` is not mapped to FOCUS `BilledCost` or `EffectiveCost`.
+The AWS source provides `lineItem/UnblendedCost`.
 
-The source does not establish the required semantic equivalence. The original cost values are preserved in metadata.
+The normalizer preserves this value as `SourceCost` and identifies
+its meaning through `SourceCostType = UnblendedCost`.
 
-## 7. Validation Results
+It does not automatically treat UnblendedCost as BilledCost or
+EffectiveCost.
 
-The current validator performs 29 checks.
+BilledCost and EffectiveCost remain blank because their values
+have not been established by the current approved mapping.
 
-| No. | Validation check | Result |
-|---:|---|---|
-| 01 | Canonical source file exists | PASS |
-| 02 | Integration output file exists | PASS |
-| 03 | AWS metadata file exists | PASS |
-| 04 | Source contains records | PASS |
-| 05 | Source has exactly 13 expected columns | PASS |
-| 06 | Output has exactly 18 expected columns | PASS |
-| 07 | Metadata preserves the 13 source columns | PASS |
-| 08 | Output record count matches selected source | PASS |
-| 09 | Metadata record count matches selected source | PASS |
-| 10 | Metadata exactly preserves original source | PASS |
-| 11 | Source contains no exact duplicate records | PASS |
-| 12 | Source contains no empty values | PASS |
-| 13 | Source columns are loaded as strings | PASS |
-| 14 | Output columns are loaded as strings | PASS |
-| 15 | Metadata columns are loaded as strings | PASS |
-| 16 | Billing period start dates are valid | PASS |
-| 17 | Billing period end dates are valid | PASS |
-| 18 | Billing period start dates precede end dates | PASS |
-| 19 | UsageAmount contains valid numeric values | PASS |
-| 20 | UnblendedRate contains valid numeric values | PASS |
-| 21 | UnblendedCost contains valid numeric values | PASS |
-| 22 | Numeric source values are preserved in metadata | PASS |
-| 23 | ProviderName is AWS for every record | PASS |
-| 24 | ResourceId is preserved | PASS |
-| 25 | RegionId is preserved | PASS |
-| 26 | ChargeCategory is Usage for every record | PASS |
-| 27 | AWS ProductCode is preserved in metadata | PASS |
-| 28 | AWS servicecode is preserved in metadata | PASS |
-| 29 | All unsupported FOCUS fields remain empty | PASS |
+## 7. Validation results
 
-### Validation execution summary
+### Normalizer execution
 
-- Checks passed: 29/29
-- Checks failed: 0/29
-- Source records: 1,000,000
-- Output records: 1,000,000
-- Output columns: 18
+- Source records: 10,000
+- Source columns: 13
+- Integration records: 10,000
+- Integration columns: 18
+- Metadata records: 10,000
 
-**ALL 29 VALIDATION CHECKS PASSED** for the current local source and generated output.
+### Unit tests
 
-The expected row count is dynamically derived from the selected source dataset. It is not hardcoded to 10,000 or 1,000,000.
-
-## 8. Automated Unit Test Results
-
-The following command was executed:
+Command:
 
 `python -m unittest src.test_aws_normalization -v`
 
 Result:
 
-- Tests executed: 14
-- Tests passed: 14
-- Tests failed: 0
+- Tests executed: 19
+- Passed: 19
+- Failed: 0
 
-The tests cover schema correctness, record counts, metadata preservation, supported mappings, unsupported fields, and source duplicate checks.
+### Integration validation
 
-## 9. Data Integrity and Database Safety
+Command:
 
-The normalization implementation:
+`python src/validate_aws_focus_10.py`
 
-- Does not modify the original AWS CSV.
-- Does not modify the separate 10K backup.
-- Preserves original AWS source fields in metadata.
-- Does not modify the shared DuckDB database.
-- Does not truncate the 1M-record dataset.
-- Does not silently switch to the 10K backup.
+| Validation | Result |
+|---|---:|
+| Total checks | 29 |
+| Passed | 29 |
+| Failed | 0 |
 
-The dataset approval discrepancy remains open and must be resolved before the canonical input is finalized.
+Final execution message:
 
-## 10. Limitations and Pending Confirmation
+`ALL 29 VALIDATION CHECKS PASSED.`
 
-The available AWS source does not provide enough confirmed information to populate all mandatory FOCUS fields.
+Validation covers source and output schemas, expected record counts,
+metadata preservation, source data quality, field mappings, cost
+semantics and unsupported-field handling.
 
-The following information requires further investigation:
+## 8. Data protection
 
-- Billing account hierarchy and names.
-- Billing currency.
-- Supported service classification and ServiceName mapping.
-- Consumed unit.
-- BilledCost and EffectiveCost semantic mapping.
-- Individual charge-period timestamps.
-- Other unavailable mandatory FOCUS fields.
+- The original 1,000,000-record dataset was preserved separately.
+- The 10,000-record canonical dataset was not modified by normalization.
+- The original AWS source fields were retained in the metadata output.
+- The existing DuckDB database was not modified by this normalization.
+- Unsupported billing values were not fabricated.
 
-The final canonical dataset approval also remains pending team-lead confirmation.
+## 9. Limitations and conformance
 
-## 11. Conclusion
+The 18-column structure is the project's interim integration schema.
+It is not the complete 43-column FOCUS 1.0 schema.
 
-The current AWS normalization pipeline successfully generated an 18-column staging output and preserved the original AWS source data in metadata.
+FOCUS 1.0 conformance has not been established.
 
-The current local execution passed all 29 integration validation checks and all 14 automated unit tests.
+Further confirmation is required for fields that are not present in
+the AWS source, including billing account identity, billing currency,
+charge-period dates and the semantics of billed and effective costs.
 
-However, the local canonical file contains 1,000,000 records, while the team lead has identified a 10,000-record expectation. Both datasets remain unchanged while this discrepancy is investigated.
+## 10. Conclusion
 
-The implementation should be considered validated against the current local source, but final dataset approval and source-dependent integration closure remain pending.
+The AWS interim normalization pipeline successfully generated the
+common 18-column integration output from the 10,000-record canonical
+AWS dataset.
 
-## 12. References
+All 19 unit tests passed and all 29 integration validation checks
+passed.
 
-- FOCUS 1.0 Specification: https://focus.finops.org/docs/specification/v1-0/
-- FOCUS 1.0 Column Definitions: https://focus.finops.org/docs/specification/v1-0/columns/
-- FOCUS 1.0 Changelog: https://focus.finops.org/docs/specification/v1-0/changelog/
+The original source metadata was preserved, and unsupported cost
+fields were left blank rather than fabricated.
+
+**Status:** Normalization and validation completed. Final branch
+synchronization and team-lead review remain pending.

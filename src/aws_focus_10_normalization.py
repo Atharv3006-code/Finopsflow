@@ -1,4 +1,5 @@
 
+
 from pathlib import Path
 import pandas as pd
 
@@ -7,6 +8,8 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock.csv"
 OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_integration.csv"
 METADATA_FILE = BASE_DIR / "outputs" / "aws_source_metadata.csv"
+
+EXPECTED_RECORDS = 10_000
 
 SOURCE_COLUMNS = [
     "bill/BillingPeriodStartDate",
@@ -25,24 +28,24 @@ SOURCE_COLUMNS = [
 ]
 
 INTEGRATION_COLUMNS = [
+    "ProviderName",
+    "ChargeCategory",
     "BillingAccountId",
     "SubAccountId",
-    "ProviderName",
     "ServiceName",
     "ResourceId",
     "RegionName",
     "ConsumedQuantity",
     "ConsumedUnit",
-    "BillingCurrency",
-    "BilledCost",
+    "BillingPeriodStart",
+    "BillingPeriodEnd",
     "ChargePeriodStart",
     "ChargePeriodEnd",
+    "BillingCurrency",
+    "BilledCost",
     "EffectiveCost",
-    "ServiceCategory",
-    "ChargeCategory",
-    "BillingAccountName",
-    "SubAccountName",
-    "RegionId",
+    "SourceCost",
+    "SourceCostType",
 ]
 
 
@@ -58,62 +61,135 @@ def main():
 
     if list(source.columns) != SOURCE_COLUMNS:
         raise ValueError(
-            "Unexpected source columns or column order.\n"
+            "Unexpected AWS source columns or column order.\n"
             f"Expected: {SOURCE_COLUMNS}\n"
             f"Found: {list(source.columns)}"
+        )
+
+    if len(source) != EXPECTED_RECORDS:
+        raise ValueError(
+            f"Expected {EXPECTED_RECORDS:,} source records, "
+            f"but found {len(source):,}."
         )
 
     if source.empty:
         raise ValueError("Source dataset is empty.")
 
-    # Keep an exact column-for-column copy of the original AWS fields
-    # for traceability. This does not modify the original source file.
+    if source.duplicated().any():
+        raise ValueError("Source contains duplicate records.")
+
+    if (source == "").any().any():
+        raise ValueError("Source contains empty values.")
+
+    line_item_types = set(source["lineItem/LineItemType"].unique())
+    if line_item_types != {"Usage"}:
+        raise ValueError(
+            f"Unsupported line item types found: {line_item_types}"
+        )
+
+    numeric_source_columns = [
+        "lineItem/UsageAmount",
+        "lineItem/UnblendedRate",
+        "lineItem/UnblendedCost",
+    ]
+
+    numeric_values = {}
+    for column in numeric_source_columns:
+        values = pd.to_numeric(source[column], errors="coerce")
+        if values.isna().any():
+            raise ValueError(f"Invalid numeric values in {column}.")
+        numeric_values[column] = values
+
+    start_dates = pd.to_datetime(
+        source["bill/BillingPeriodStartDate"], errors="coerce"
+    )
+    end_dates = pd.to_datetime(
+        source["bill/BillingPeriodEndDate"], errors="coerce"
+    )
+
+    if start_dates.isna().any() or end_dates.isna().any():
+        raise ValueError("Invalid billing-period date values found.")
+
+    if not (start_dates <= end_dates).all():
+        raise ValueError("A billing-period start date is after its end date.")
+
+    # Preserve every original AWS source field without modification.
     metadata = source.copy()
 
-    # Build the common 18-column integration schema.
-    # Unsupported fields are deliberately left empty rather than guessed.
+    # Create the approved interim 18-column integration schema.
     normalized = pd.DataFrame(index=source.index)
 
     for column in INTEGRATION_COLUMNS:
-        normalized[column] = pd.NA
+        normalized[column] = ""
 
-    # Supported mappings based on the finalized AWS mapping document.
+    # Supported mappings.
     normalized["ProviderName"] = "AWS"
+    normalized["ChargeCategory"] = "Usage"
+    normalized["SubAccountId"] = source["lineItem/UsageAccountId"]
+
+    # product/servicecode is selected as the common ServiceName mapping.
+    # lineItem/ProductCode remains available in the source metadata.
+    normalized["ServiceName"] = source["product/servicecode"]
+
     normalized["ResourceId"] = source["lineItem/ResourceId"]
-    normalized["RegionId"] = source["product/region"]
+    normalized["RegionName"] = source["product/region"]
+    normalized["ConsumedQuantity"] = numeric_values[
+        "lineItem/UsageAmount"
+    ]
 
-    # The source contains Usage for all records.
-    normalized["ChargeCategory"] = source["lineItem/LineItemType"].map(
-        {"Usage": "Usage"}
-    )
+    # Preserve the supplied billing-period values.
+    normalized["BillingPeriodStart"] = source[
+        "bill/BillingPeriodStartDate"
+    ]
+    normalized["BillingPeriodEnd"] = source[
+        "bill/BillingPeriodEndDate"
+    ]
 
-    if normalized["ChargeCategory"].isna().any():
-        raise ValueError("Unsupported LineItemType value found.")
+    # Preserve the AWS cost under its original semantic meaning.
+    normalized["SourceCost"] = numeric_values[
+        "lineItem/UnblendedCost"
+    ]
+    normalized["SourceCostType"] = "UnblendedCost"
+
+    # Deliberately blank: unsupported or unverified fields.
+    # BillingAccountId, ConsumedUnit, ChargePeriodStart,
+    # ChargePeriodEnd, BillingCurrency, BilledCost and EffectiveCost.
 
     if list(normalized.columns) != INTEGRATION_COLUMNS:
-        raise ValueError("Integration output schema does not match.")
+        raise ValueError("Integration output schema does not match contract.")
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     normalized.to_csv(OUTPUT_FILE, index=False)
     metadata.to_csv(METADATA_FILE, index=False)
 
-    print("\n===== AWS FOCUS 1.0 INTEGRATION NORMALIZATION =====")
-    print(f"Source file       : {SOURCE_FILE}")
-    print(f"Source records    : {len(source):,}")
-    print(f"Source columns    : {len(source.columns)}")
-    print(f"Integration file  : {OUTPUT_FILE}")
-    print(f"Integration rows  : {len(normalized):,}")
-    print(f"Integration cols  : {len(normalized.columns)}")
-    print(f"Metadata file     : {METADATA_FILE}")
-    print(f"Metadata rows     : {len(metadata):,}")
-    print("\nMapped fields:")
+    print("\n===== AWS FOCUS INTERIM NORMALIZATION =====")
+    print(f"Canonical source : {SOURCE_FILE}")
+    print(f"Source records   : {len(source):,}")
+    print(f"Source columns   : {len(source.columns)}")
+    print(f"Integration file : {OUTPUT_FILE}")
+    print(f"Output records   : {len(normalized):,}")
+    print(f"Output columns   : {len(normalized.columns)}")
+    print(f"Metadata file    : {METADATA_FILE}")
+    print(f"Metadata records : {len(metadata):,}")
+
+    print("\nConfirmed mappings:")
     print("- ProviderName = AWS")
-    print("- ResourceId = lineItem/ResourceId")
-    print("- RegionId = product/region")
     print("- ChargeCategory = Usage")
-    print("\nUnsupported fields remain empty; no cost or date values were invented.")
+    print("- SubAccountId = lineItem/UsageAccountId")
+    print("- ServiceName = product/servicecode")
+    print("- ResourceId = lineItem/ResourceId")
+    print("- RegionName = product/region")
+    print("- ConsumedQuantity = lineItem/UsageAmount")
+    print("- BillingPeriodStart/End = AWS billing period dates")
+    print("- SourceCost = lineItem/UnblendedCost")
+    print("- SourceCostType = UnblendedCost")
+    print("- lineItem/ProductCode retained in source metadata")
+
+    print("\nUnsupported fields remain blank.")
+    print("BilledCost and EffectiveCost are not fabricated.")
     print("Original source CSV and DuckDB were not modified.")
+
 
 if __name__ == "__main__":
     main()
