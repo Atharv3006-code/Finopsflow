@@ -1,0 +1,125 @@
+{
+    "dataset": "Azure FOCUS Normalized",
+    "source_table": "azure_focus_normalized",
+    "expected_rows": 1000000,
+    "actual_rows": 1000000,
+    "total_columns": 13,
+    "columns": [
+        "BillingAccountId",
+        "SubAccountId",
+        "ProviderName",
+        "ServiceName",
+        "ResourceId",
+        "RegionId",
+        "ConsumedQuantity",
+        "ConsumedUnit",
+        "BillingCurrency",
+        "BilledCost",
+        "EffectiveCost",
+        "ChargePeriodStart",
+        "ChargePeriodEnd"
+    ],
+    "column_types": {
+        "BillingAccountId": "VARCHAR",
+        "SubAccountId": "VARCHAR",
+        "ProviderName": "VARCHAR",
+        "ServiceName": "VARCHAR",
+        "ResourceId": "VARCHAR",
+        "RegionId": "VARCHAR",
+        "ConsumedQuantity": "DECIMAL(38,10)",
+        "ConsumedUnit": "VARCHAR",
+        "BillingCurrency": "VARCHAR",
+        "BilledCost": "DECIMAL(38,10)",
+        "EffectiveCost": "DECIMAL(38,10)",
+        "ChargePeriodStart": "TIMESTAMP",
+        "ChargePeriodEnd": "TIMESTAMP"
+    },
+    "missing_columns": [],
+    "null_counts": {
+        "BillingAccountId": 0,
+        "SubAccountId": 0,
+        "ProviderName": 0,
+        "ServiceName": 0,
+        "ResourceId": 0,
+        "RegionId": 0,
+        "ConsumedQuantity": 0,
+        "ConsumedUnit": 0,
+        "BillingCurrency": 0,
+        "EffectiveCost": 0,
+        "ChargePeriodStart": 0,
+        "ChargePeriodEnd": 0
+    },
+    "total_nulls": 0,
+    "duplicate_records": 0,
+    "provider_distribution": [
+        [
+            "Microsoft",
+            1000000
+        ]
+    ],
+    "numeric_validation": {
+        "EffectiveCost": 0,
+        "ConsumedQuantity": 0
+    },
+    "invalid_date_records": 0,
+    "region_distribution": [
+        [
+            "eastus2",
+            100302
+        ],
+        [
+            "centralus",
+            100286
+        ],
+        [
+            "southeastasia",
+            100171
+        ],
+        [
+            "australiaeast",
+            100110
+        ],
+        [
+            "centralindia",
+            100093
+        ],
+        [
+            "uksouth",
+            100041
+        ],
+        [
+            "westus2",
+            99961
+        ],
+        [
+            "westeurope",
+            99921
+        ],
+        [
+            "eastus",
+            99601
+        ],
+        [
+            "northeurope",
+            99514
+        ]
+    ],
+    "cost_summary": [
+        4463133.079300017,
+        4.463133079300017,
+        0.0472,
+        66.8416,
+        0
+    ],
+    "validation_checks": {
+        "row_count": true,
+        "schema": true,
+        "null_validation": true,
+        "duplicate_validation": true,
+        "provider_validation": true,
+        "numeric_validation": true,
+        "date_validation": true,
+        "region_validation": true
+    },
+    "overall_status": "PASS"
+}
