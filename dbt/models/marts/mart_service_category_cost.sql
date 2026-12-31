@@ -1,8 +1,6 @@
 -- NULL cost policy:
--- SUM ignores individual NULL cost values.
--- If every cost in a group is NULL, the aggregate remains NULL.
--- Missing costs are not converted to zero because zero and unknown
--- represent different financial meanings.
+-- Unknown costs remain NULL and are not converted to zero.
+-- AWS UnblendedCost is reported separately from BilledCost.
 
 select
     ProviderName,
@@ -10,6 +8,7 @@ select
     BillingCurrency,
     count(*) as TotalRecords,
     sum(BilledCost) as TotalBilledCost,
+    sum(UnblendedCost) as TotalUnblendedCost,
     sum(EffectiveCost) as TotalEffectiveCost
 from {{ ref('int_billing_union') }}
 group by

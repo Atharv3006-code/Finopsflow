@@ -1,4 +1,4 @@
-﻿select
+select
     cast(BillingAccountId as varchar) as BillingAccountId,
     cast(SubAccountId as varchar) as SubAccountId,
     ProviderName,
@@ -7,6 +7,7 @@
     RegionName,
     BillingCurrency,
     BilledCost,
+    cast(null as double) as UnblendedCost,
     EffectiveCost,
     ConsumedQuantity as UsageQuantity,
     ConsumedUnit as UsageUnit,

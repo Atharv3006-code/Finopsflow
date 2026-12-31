@@ -1,5 +1,5 @@
--- Standardized 16-column multi-cloud billing union.
--- Source-specific unavailable fields remain NULL in staging models.
+-- Standardized 17-column multi-cloud billing union.
+-- Source-specific cost measures are preserved separately.
 
 select
     BillingAccountId,
@@ -10,6 +10,7 @@ select
     RegionName,
     BillingCurrency,
     BilledCost,
+    UnblendedCost,
     EffectiveCost,
     UsageQuantity,
     UsageUnit,
@@ -31,6 +32,7 @@ select
     RegionName,
     BillingCurrency,
     BilledCost,
+    UnblendedCost,
     EffectiveCost,
     UsageQuantity,
     UsageUnit,
@@ -52,6 +54,7 @@ select
     RegionName,
     BillingCurrency,
     BilledCost,
+    UnblendedCost,
     EffectiveCost,
     UsageQuantity,
     UsageUnit,
@@ -73,6 +76,7 @@ select
     RegionName,
     BillingCurrency,
     BilledCost,
+    UnblendedCost,
     EffectiveCost,
     UsageQuantity,
     UsageUnit,
