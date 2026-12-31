@@ -1,0 +1,2 @@
+dataset_name,number_of_rows,csv_size_mb,parquet_size_mb,csv_read_time_sec,parquet_write_time_sec,parquet_read_time_sec,duckdb_loaded_row_count,compression_type
+azure_billing_1m,1000000,276.52,33.67,0.782,0.751,0.2,1000000,snappy
