@@ -156,21 +156,69 @@ def main() -> int:
 
         # Q04: exact full-row duplicate extra rows.
         # DISTINCT is applied to every column in the normalized Parquet file.
-        q04 = con.execute(
-            f"""
-            SELECT
-                (SELECT COUNT(*) FROM read_parquet('{parquet_sql}'))
-                -
-                (SELECT COUNT(*) FROM (
-                    SELECT DISTINCT *
+        q04 = fetch_dicts(
+            con.execute(
+                f"""
+                WITH total AS (
+                    SELECT COUNT(*) AS total_rows
                     FROM read_parquet('{parquet_sql}')
-                ) AS distinct_rows)
-                AS duplicate_extra_rows
-            """
-        ).fetchone()[0]
-        report["results"]["Q04_exact_duplicates"] = {
-            "duplicate_extra_rows": q04
-        }
+                ),
+                unique_rows AS (
+                    SELECT COUNT(*) AS distinct_rows
+                    FROM (
+                        SELECT DISTINCT *
+                        FROM read_parquet('{parquet_sql}')
+                    ) AS distinct_data
+                )
+                SELECT total.total_rows,
+                       unique_rows.distinct_rows,
+                       total.total_rows - unique_rows.distinct_rows
+                           AS duplicate_extra_rows
+                FROM total CROSS JOIN unique_rows
+                """
+            )
+        )[0]
+        report["results"]["Q04_exact_duplicates"] = q04
+
+        # Q04B: compare full-row uniqueness in the original source CSV.
+        # This helps locate whether repeated records already exist in the source.
+        q04_source = fetch_dicts(
+            con.execute(
+                f"""
+                WITH total AS (
+                    SELECT COUNT(*) AS total_source_rows
+                    FROM read_csv_auto('{source_sql}', header=true, sample_size=-1)
+                ),
+                unique_rows AS (
+                    SELECT COUNT(*) AS distinct_source_rows
+                    FROM (
+                        SELECT DISTINCT *
+                        FROM read_csv_auto(
+                            '{source_sql}', header=true, sample_size=-1
+                        )
+                    ) AS distinct_source_data
+                )
+                SELECT total.total_source_rows,
+                       unique_rows.distinct_source_rows,
+                       total.total_source_rows - unique_rows.distinct_source_rows
+                           AS source_duplicate_extra_rows
+                FROM total CROSS JOIN unique_rows
+                """
+            )
+        )[0]
+        report["results"]["Q04B_source_exact_duplicates"] = q04_source
+
+        # Q04C: sample distinct normalized records for visual inspection.
+        q04_sample = fetch_dicts(
+            con.execute(
+                f"""
+                SELECT DISTINCT *
+                FROM read_parquet('{parquet_sql}')
+                LIMIT 5
+                """
+            )
+        )
+        report["results"]["Q04C_sample_distinct_normalized_rows"] = q04_sample
 
         # Q05: BilledCost aggregate
         q05 = fetch_dicts(
@@ -259,7 +307,7 @@ def main() -> int:
         checks = {
             "row_count_match": bool(q08["row_count_match"]),
             "billed_cost_total_match": bool(q08["cost_total_match"]),
-            "no_exact_duplicate_extra_rows": q04 == 0,
+            "no_exact_duplicate_extra_rows": q04["duplicate_extra_rows"] == 0,
             "no_invalid_charge_period_rows": q07 == 0,
             "required_mapped_fields_have_no_nulls": nulls_are_zero,
             "forbidden_fields_absent": len(forbidden) == 0,
