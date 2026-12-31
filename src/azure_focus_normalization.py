@@ -1,337 +1,183 @@
+"""
+Conservative Azure billing -> FOCUS 1.0 field mapping.
 
+- Reads the existing source CSV without modifying it.
+- Writes a normalized Parquet file.
+- Uses an in-memory DuckDB connection; does not touch the shared project DB.
+- Does not infer EffectiveCost, BillingPeriodStart, or BillingPeriodEnd.
+- Writes a validation JSON report with measured results.
+"""
 from pathlib import Path
+import argparse
+import json
+from datetime import datetime, timezone
 import duckdb
-import sys
 
-# ==================================================
-# 1. PROJECT PATH CONFIGURATION
-# ==================================================
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-# Check both possible CSV locations
-POSSIBLE_INPUT_PATHS = [
-    PROJECT_ROOT / "data" / "azure_billing_1m.csv",
-    PROJECT_ROOT / "data" / "raw" / "azure_billing_1m.csv",
+SOURCE_COLUMNS = [
+    "BillingAccountId", "SubAccountId", "ProviderName", "ServiceName",
+    "ResourceId", "Region", "UsageQuantity", "UsageUnit",
+    "BillingCurrency", "BilledCost", "ChargePeriodStart", "ChargePeriodEnd",
 ]
 
-INPUT_CSV = None
-
-for path in POSSIBLE_INPUT_PATHS:
-    if path.is_file():
-        INPUT_CSV = path
-        break
-
-# If not found, search inside the data folder
-if INPUT_CSV is None:
-    data_folder = PROJECT_ROOT / "data"
-
-    if data_folder.exists():
-        matches = list(
-            data_folder.rglob("azure_billing_1m.csv")
-        )
-
-        if len(matches) == 1:
-            INPUT_CSV = matches[0]
-        elif len(matches) > 1:
-            print("Multiple CSV files found:")
-            for match in matches:
-                print(match)
-            sys.exit("Please keep one source file or specify its path.")
-
-if INPUT_CSV is None:
-    print("ERROR: Azure CSV file not found.")
-    print("Project folder:", PROJECT_ROOT)
-    print("Expected location:")
-    print(PROJECT_ROOT / "data" / "azure_billing_1m.csv")
-    sys.exit(1)
-
-
-# Output paths
-OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
-OUTPUT_PARQUET = (
-    OUTPUT_DIR / "azure_focus_normalized.parquet"
-)
-
-DATABASE_DIR = PROJECT_ROOT / "database"
-DATABASE_PATH = DATABASE_DIR / "finopsflow.duckdb"
-
-TABLE_NAME = "azure_focus_normalized"
-
-
-# ==================================================
-# 2. EXPECTED AZURE SOURCE COLUMNS
-# ==================================================
-
-EXPECTED_COLUMNS = [
-    "BillingAccountId",
-    "SubAccountId",
-    "ProviderName",
-    "ServiceName",
-    "ResourceId",
-    "Region",
-    "UsageQuantity",
-    "UsageUnit",
-    "BillingCurrency",
-    "BilledCost",
-    "ChargePeriodStart",
-    "ChargePeriodEnd"
-]
-
-
-# ==================================================
-# 3. MAIN NORMALIZATION FUNCTION
-# ==================================================
+# Direct semantic mappings only. Region is treated as a human-readable name,
+# not RegionId, because the source does not establish a canonical region ID.
+MAPPING_SQL = """
+SELECT
+    CAST(BillingAccountId AS VARCHAR) AS BillingAccountId,
+    CAST(SubAccountId AS VARCHAR) AS SubAccountId,
+    CAST(ProviderName AS VARCHAR) AS ProviderName,
+    CAST(ServiceName AS VARCHAR) AS ServiceName,
+    CAST(ResourceId AS VARCHAR) AS ResourceId,
+    CAST(Region AS VARCHAR) AS RegionName,
+    TRY_CAST(UsageQuantity AS DECIMAL(38, 10)) AS ConsumedQuantity,
+    CAST(UsageUnit AS VARCHAR) AS ConsumedUnit,
+    CAST(BillingCurrency AS VARCHAR) AS BillingCurrency,
+    TRY_CAST(BilledCost AS DECIMAL(38, 10)) AS BilledCost,
+    TRY_CAST(ChargePeriodStart AS TIMESTAMP) AS ChargePeriodStart,
+    TRY_CAST(ChargePeriodEnd AS TIMESTAMP) AS ChargePeriodEnd
+FROM azure_source
+"""
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", default="data/raw/azure_billing_1m.csv")
+    parser.add_argument("--output", default="data/processed/azure_focus_normalized.parquet")
+    parser.add_argument("--report", default="docs/azure_focus_validation_results.json")
+    args = parser.parse_args()
 
-    print("=" * 55)
-    print("AZURE FOCUS NORMALIZATION")
-    print("=" * 55)
+    root = Path(__file__).resolve().parents[1]
+    source = (root / args.input).resolve()
+    output = (root / args.output).resolve()
+    report_path = (root / args.report).resolve()
 
-    print("\nProject folder:", PROJECT_ROOT)
-    print("Input CSV:", INPUT_CSV)
+    if not source.is_file():
+        raise FileNotFoundError(f"Azure source CSV not found: {source}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Create output folders
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
-
-    # Connect to existing project database
-    con = duckdb.connect(str(DATABASE_PATH))
-
+    con = duckdb.connect(database=":memory:")
     try:
-
-        # ------------------------------------------
-        # STEP 1: READ AZURE CSV
-        # ------------------------------------------
-
-        csv_path = str(INPUT_CSV).replace("\\", "/").replace("'", "''")
+        source_sql_path = str(source).replace("\\", "/").replace("'", "''")
+        output_sql_path = str(output).replace("\\", "/").replace("'", "''")
 
         con.execute(f"""
-            CREATE OR REPLACE TEMP VIEW azure_source AS
-            SELECT *
-            FROM read_csv_auto(
-                '{csv_path}',
-                header = true,
-                sample_size = -1
-            )
+            CREATE TEMP VIEW azure_source AS
+            SELECT * FROM read_csv_auto('{source_sql_path}', header=true, sample_size=-1)
         """)
 
-        source_count = con.execute("""
-            SELECT COUNT(*)
+        source_columns = [r[0] for r in con.execute(
+            "DESCRIBE SELECT * FROM azure_source"
+        ).fetchall()]
+        missing = [c for c in SOURCE_COLUMNS if c not in source_columns]
+        if missing:
+            raise ValueError(f"Required source columns are missing: {missing}")
+
+        source_rows = con.execute("SELECT COUNT(*) FROM azure_source").fetchone()[0]
+        source_cost = con.execute("""
+            SELECT SUM(TRY_CAST(BilledCost AS DECIMAL(38,10)))
             FROM azure_source
         """).fetchone()[0]
-
-        print("\nSource CSV loaded successfully.")
-        print("Total source records:", source_count)
-
-        # ------------------------------------------
-        # STEP 2: VALIDATE SOURCE COLUMNS
-        # ------------------------------------------
-
-        source_columns = [
-            row[0]
-            for row in con.execute(
-                "DESCRIBE SELECT * FROM azure_source"
-            ).fetchall()
-        ]
-
-        missing_columns = [
-            col for col in EXPECTED_COLUMNS
-            if col not in source_columns
-        ]
-
-        if missing_columns:
-            raise ValueError(
-                f"Missing source columns: {missing_columns}"
-            )
-
-        print("\nSource schema validation: PASSED")
-
-        # ------------------------------------------
-        # STEP 3: NORMALIZE AZURE TO FOCUS
-        # ------------------------------------------
-
-        con.execute(f"""
-            CREATE OR REPLACE TABLE {TABLE_NAME} AS
-
-            SELECT
-
-                CAST(BillingAccountId AS VARCHAR)
-                    AS BillingAccountId,
-
-                CAST(SubAccountId AS VARCHAR)
-                    AS SubAccountId,
-
-                CAST(ProviderName AS VARCHAR)
-                    AS ProviderName,
-
-                CAST(ServiceName AS VARCHAR)
-                    AS ServiceName,
-
-                CAST(ResourceId AS VARCHAR)
-                    AS ResourceId,
-
-                CAST(Region AS VARCHAR)
-                    AS RegionId,
-
-                TRY_CAST(
-                    UsageQuantity AS DECIMAL(38, 10)
-                ) AS ConsumedQuantity,
-
-                CAST(UsageUnit AS VARCHAR)
-                    AS ConsumedUnit,
-
-                CAST(BillingCurrency AS VARCHAR)
-                    AS BillingCurrency,
-
-                TRY_CAST(
-                    BilledCost AS DECIMAL(38, 10)
-                ) AS BilledCost,
-
-                TRY_CAST(
-                    BilledCost AS DECIMAL(38, 10)
-                ) AS EffectiveCost,
-
-                TRY_CAST(
-                    ChargePeriodStart AS TIMESTAMP
-                ) AS ChargePeriodStart,
-
-                TRY_CAST(
-                    ChargePeriodEnd AS TIMESTAMP
-                ) AS ChargePeriodEnd
-
-            FROM azure_source
-        """)
-
-        print("Azure-to-FOCUS normalization: COMPLETED")
-
-        # ------------------------------------------
-        # STEP 4: VALIDATE NORMALIZED DATA
-        # ------------------------------------------
-
-        validation = con.execute(f"""
-            SELECT
-
-                COUNT(*) AS total_rows,
-
-                COUNT(*) FILTER (
-                    WHERE BillingAccountId IS NULL
-                       OR SubAccountId IS NULL
-                       OR ProviderName IS NULL
-                       OR ServiceName IS NULL
-                       OR ResourceId IS NULL
-                       OR RegionId IS NULL
-                       OR ConsumedQuantity IS NULL
-                       OR ConsumedUnit IS NULL
-                       OR BillingCurrency IS NULL
-                       OR BilledCost IS NULL
-                       OR ChargePeriodStart IS NULL
-                       OR ChargePeriodEnd IS NULL
-                ) AS invalid_records,
-
-                COUNT(*) FILTER (
-                    WHERE ChargePeriodStart >= ChargePeriodEnd
-                ) AS invalid_charge_periods,
-
-                COUNT(*) FILTER (
-                    WHERE EffectiveCost IS DISTINCT FROM BilledCost
-                ) AS cost_mismatches
-
-            FROM {TABLE_NAME}
-        """).fetchone()
-
-        total_rows = validation[0]
-        invalid_records = validation[1]
-        invalid_periods = validation[2]
-        cost_mismatches = validation[3]
-
-        print("\n" + "=" * 45)
-        print("NORMALIZATION VALIDATION REPORT")
-        print("=" * 45)
-
-        print("Source records:", source_count)
-        print("Normalized records:", total_rows)
-        print("Invalid records:", invalid_records)
-        print("Invalid charge periods:", invalid_periods)
-        print("EffectiveCost mismatches:", cost_mismatches)
-
-        if total_rows != source_count:
-            raise ValueError("Source and normalized row counts differ.")
-
-        if invalid_records > 0:
-            raise ValueError("Invalid or missing normalized values found.")
-
-        if invalid_periods > 0:
-            raise ValueError("Invalid charge periods found.")
-
-        if cost_mismatches > 0:
-            raise ValueError("EffectiveCost validation failed.")
-
-        print("\nData validation: PASSED")
-
-        # ------------------------------------------
-        # STEP 5: EXPORT NORMALIZED PARQUET
-        # ------------------------------------------
-
-        parquet_path = (
-            str(OUTPUT_PARQUET)
-            .replace("\\", "/")
-            .replace("'", "''")
-        )
-
-        con.execute(f"""
-            COPY {TABLE_NAME}
-            TO '{parquet_path}'
-            (FORMAT PARQUET, COMPRESSION ZSTD)
-        """)
-
-        print("\nParquet export: COMPLETED")
-        print("Output:", OUTPUT_PARQUET)
-
-        # ------------------------------------------
-        # STEP 6: VERIFY PARQUET
-        # ------------------------------------------
-
-        parquet_count = con.execute(
-            "SELECT COUNT(*) FROM read_parquet(?)",
-            [str(OUTPUT_PARQUET)]
-        ).fetchone()[0]
-
-        print("Parquet records:", parquet_count)
-
-        if parquet_count != total_rows:
-            raise ValueError("Parquet record count mismatch.")
-
-        print("\nParquet validation: PASSED")
-
-        # ------------------------------------------
-        # STEP 7: DISPLAY FINAL SCHEMA
-        # ------------------------------------------
-
-        print("\nFINAL NORMALIZED FOCUS SCHEMA")
-
-        schema = con.execute(f"""
-            DESCRIBE {TABLE_NAME}
+        source_currency_counts = con.execute("""
+            SELECT BillingCurrency, COUNT(*)
+            FROM azure_source GROUP BY BillingCurrency ORDER BY BillingCurrency
         """).fetchall()
 
-        for column in schema:
-            print(column[0], ":", column[1])
+        con.execute("CREATE TEMP TABLE azure_focus_normalized AS " + MAPPING_SQL)
+        normalized_rows = con.execute(
+            "SELECT COUNT(*) FROM azure_focus_normalized"
+        ).fetchone()[0]
+        normalized_cost = con.execute("""
+            SELECT SUM(BilledCost) FROM azure_focus_normalized
+        """).fetchone()[0]
 
-        print("\nDuckDB database:", DATABASE_PATH)
-        print("DuckDB table:", TABLE_NAME)
+        # Count exact duplicate rows in the normalized output.
+        duplicate_rows = con.execute("""
+            SELECT COALESCE(SUM(n - 1), 0)
+            FROM (
+                SELECT COUNT(*) AS n
+                FROM azure_focus_normalized
+                GROUP BY ALL
+                HAVING COUNT(*) > 1
+            )
+        """).fetchone()[0]
 
-        print("\n" + "=" * 45)
-        print("AZURE FOCUS NORMALIZATION SUCCESSFUL")
-        print("=" * 45)
+        null_counts = {}
+        for col in [
+            "BillingAccountId", "SubAccountId", "ProviderName", "ServiceName",
+            "ResourceId", "RegionName", "ConsumedQuantity", "ConsumedUnit",
+            "BillingCurrency", "BilledCost", "ChargePeriodStart", "ChargePeriodEnd",
+        ]:
+            null_counts[col] = con.execute(
+                f'SELECT COUNT(*) FROM azure_focus_normalized WHERE "{col}" IS NULL'
+            ).fetchone()[0]
 
+        invalid_periods = con.execute("""
+            SELECT COUNT(*) FROM azure_focus_normalized
+            WHERE ChargePeriodStart IS NOT NULL
+              AND ChargePeriodEnd IS NOT NULL
+              AND ChargePeriodStart >= ChargePeriodEnd
+        """).fetchone()[0]
+
+        cost_difference = None
+        if source_cost is not None and normalized_cost is not None:
+            cost_difference = str(source_cost - normalized_cost)
+
+        con.execute(f"""
+            COPY azure_focus_normalized TO '{output_sql_path}'
+            (FORMAT PARQUET, COMPRESSION ZSTD)
+        """)
+        parquet_rows = con.execute(
+            "SELECT COUNT(*) FROM read_parquet(?)", [str(output)]
+        ).fetchone()[0]
+        parquet_cost = con.execute(
+            "SELECT SUM(BilledCost) FROM read_parquet(?)", [str(output)]
+        ).fetchone()[0]
+
+        checks = {
+            "source_vs_normalized_row_count": source_rows == normalized_rows,
+            "normalized_vs_parquet_row_count": normalized_rows == parquet_rows,
+            "source_vs_normalized_billed_cost_total": (
+                source_cost is not None and normalized_cost is not None
+                and source_cost == normalized_cost
+            ),
+            "normalized_vs_parquet_billed_cost_total": normalized_cost == parquet_cost,
+            "invalid_charge_periods": invalid_periods == 0,
+        }
+
+        result = {
+            "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+            "source_file": str(source),
+            "output_file": str(output),
+            "source_rows": source_rows,
+            "normalized_rows": normalized_rows,
+            "parquet_rows": parquet_rows,
+            "source_billed_cost_total": str(source_cost),
+            "normalized_billed_cost_total": str(normalized_cost),
+            "parquet_billed_cost_total": str(parquet_cost),
+            "source_minus_normalized_cost": cost_difference,
+            "source_billing_currency_counts": [
+                {"BillingCurrency": str(currency), "rows": count}
+                for currency, count in source_currency_counts
+            ],
+            "normalized_null_counts": null_counts,
+            "exact_duplicate_extra_rows": duplicate_rows,
+            "invalid_charge_period_rows": invalid_periods,
+            "checks": checks,
+            "overall_pass": all(checks.values()),
+            "notes": [
+                "EffectiveCost is not emitted because the source does not provide it.",
+                "BillingPeriodStart and BillingPeriodEnd are not emitted because the source does not provide them.",
+                "Region is mapped to RegionName, not RegionId; no canonical region identifier is available.",
+                "Null counts are reported, not automatically treated as failures.",
+                "A passing technical validation does not by itself certify complete FOCUS 1.0 conformance.",
+            ],
+        }
+        report_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps(result, indent=2))
+        if not result["overall_pass"]:
+            raise SystemExit("One or more validation checks failed. Review the JSON report.")
     finally:
         con.close()
-
-
-# ==================================================
-# 4. EXECUTION
-# ==================================================
 
 if __name__ == "__main__":
     main()
