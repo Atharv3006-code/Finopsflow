@@ -27,18 +27,53 @@ SELECT
   COUNT(*) FILTER (WHERE ChargePeriodEnd IS NULL) AS null_charge_period_end
 FROM read_parquet('data/processed/azure_focus_normalized.parquet');
 
--- Q04: exact full-row duplicate extra rows.
--- DISTINCT compares every normalized output column, not an aggregate-only group.
-SELECT
-  (SELECT COUNT(*)
-   FROM read_parquet('data/processed/azure_focus_normalized.parquet'))
-  -
-  (SELECT COUNT(*)
-   FROM (
-     SELECT DISTINCT *
-     FROM read_parquet('data/processed/azure_focus_normalized.parquet')
-   ) AS distinct_rows)
-  AS duplicate_extra_rows;
+-- Q04: exact full-row duplicate counts in normalized Parquet.
+-- DISTINCT compares every normalized output column.
+WITH total AS (
+  SELECT COUNT(*) AS total_rows
+  FROM read_parquet('data/processed/azure_focus_normalized.parquet')
+),
+unique_rows AS (
+  SELECT COUNT(*) AS distinct_rows
+  FROM (
+    SELECT DISTINCT *
+    FROM read_parquet('data/processed/azure_focus_normalized.parquet')
+  ) AS distinct_data
+)
+SELECT total.total_rows,
+       unique_rows.distinct_rows,
+       total.total_rows - unique_rows.distinct_rows AS duplicate_extra_rows
+FROM total CROSS JOIN unique_rows;
+
+-- Q04B: exact full-row duplicate counts in the original source CSV.
+-- Compare this result with Q04 to determine whether duplicates existed
+-- before normalization or were introduced by the normalization pipeline.
+WITH total AS (
+  SELECT COUNT(*) AS total_source_rows
+  FROM read_csv_auto(
+    'data/raw/azure_billing_1m.csv', header=true, sample_size=-1
+  )
+),
+unique_rows AS (
+  SELECT COUNT(*) AS distinct_source_rows
+  FROM (
+    SELECT DISTINCT *
+    FROM read_csv_auto(
+      'data/raw/azure_billing_1m.csv', header=true, sample_size=-1
+    )
+  ) AS distinct_source_data
+)
+SELECT total.total_source_rows,
+       unique_rows.distinct_source_rows,
+       total.total_source_rows - unique_rows.distinct_source_rows
+         AS source_duplicate_extra_rows
+FROM total CROSS JOIN unique_rows;
+
+-- Q04C: inspect up to five distinct normalized rows.
+-- If only one row is returned, inspect the source and normalization mapping.
+SELECT DISTINCT *
+FROM read_parquet('data/processed/azure_focus_normalized.parquet')
+LIMIT 5;
 
 -- Q05: preserved BilledCost aggregate
 SELECT
