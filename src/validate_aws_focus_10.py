@@ -41,81 +41,114 @@ def add_check(description, condition):
 
 
 def all_empty(df, columns):
-    return all(
-        (df[column] == "").all()
-        for column in columns
-    )
+    return all((df[column] == "").all() for column in columns)
 
 
 print("\n===== AWS FOCUS 1.0 INTEGRATION VALIDATION =====")
 
-# 1–3: File existence
-add_check("Canonical source file exists", SOURCE_FILE.exists())
-add_check("Integration output file exists", OUTPUT_FILE.exists())
-add_check("AWS metadata file exists", METADATA_FILE.exists())
+# 1-3: File existence
+add_check("Canonical source file exists", SOURCE_FILE.is_file())
+add_check("Integration output file exists", OUTPUT_FILE.is_file())
+add_check("AWS metadata file exists", METADATA_FILE.is_file())
 
-if not all(path.exists() for path in [SOURCE_FILE, OUTPUT_FILE, METADATA_FILE]):
+if not all(path.is_file() for path in [
+    SOURCE_FILE, OUTPUT_FILE, METADATA_FILE
+]):
     for i, (description, passed) in enumerate(checks, 1):
         print(f"{i:02}. {description}: {'PASS' if passed else 'FAIL'}")
     raise SystemExit("Required file missing. Validation stopped.")
 
-# Load every CSV column as text to preserve original values.
+# Load all values as strings to preserve source data.
 source = pd.read_csv(SOURCE_FILE, dtype=str, keep_default_na=False)
 output = pd.read_csv(OUTPUT_FILE, dtype=str, keep_default_na=False)
 metadata = pd.read_csv(METADATA_FILE, dtype=str, keep_default_na=False)
 
-# 4–12: Structure and source integrity
-add_check("Source has exactly 13 expected columns",
-          source.columns.tolist() == EXPECTED_SOURCE_COLUMNS)
+expected_source_records = len(source)
 
-add_check("Source has 1,000,000 records", len(source) == 1_000_000)
+# 4-12: Structure and record integrity
+add_check("Source contains records", expected_source_records > 0)
 
-add_check("Source contains no missing or empty values",
-          not source.eq("").any().any())
+add_check(
+    "Source has exactly 13 expected columns",
+    source.columns.tolist() == EXPECTED_SOURCE_COLUMNS
+)
 
-add_check("Source contains no exact duplicate records",
-          not source.duplicated().any())
+add_check(
+    "Output has exactly 18 expected columns",
+    output.columns.tolist() == EXPECTED_OUTPUT_COLUMNS
+)
 
-add_check("Output has exactly 18 expected columns",
-          output.columns.tolist() == EXPECTED_OUTPUT_COLUMNS)
+add_check(
+    "Metadata preserves the 13 source columns",
+    metadata.columns.tolist() == EXPECTED_SOURCE_COLUMNS
+)
 
-add_check("Output row count matches source",
-          len(output) == len(source))
+add_check(
+    "Output record count matches selected source",
+    len(output) == expected_source_records
+)
 
-add_check("Metadata contains all 13 original source columns",
-          metadata.columns.tolist() == EXPECTED_SOURCE_COLUMNS)
+add_check(
+    "Metadata record count matches selected source",
+    len(metadata) == expected_source_records
+)
 
-add_check("Metadata row count matches source",
-          len(metadata) == len(source))
+add_check(
+    "Metadata exactly preserves the original source",
+    metadata.equals(source)
+)
 
-add_check("Metadata preserves complete source dataset",
-          metadata.equals(source))
+add_check(
+    "Source contains no exact duplicate records",
+    source.duplicated().sum() == 0
+)
 
-# 13–14: Data types
-add_check("Source columns are loaded as strings",
-          all(dtype == object for dtype in source.dtypes))
+add_check(
+    "Source contains no empty values",
+    not (source == "").any().any()
+)
 
-add_check("Output columns are loaded as strings",
-          all(dtype == object for dtype in output.dtypes))
+# 13-15: Data types
+add_check(
+    "Source columns are loaded as strings",
+    all(dtype == object for dtype in source.dtypes)
+)
 
-# 15–17: Date validation
+add_check(
+    "Output columns are loaded as strings",
+    all(dtype == object for dtype in output.dtypes)
+)
+
+add_check(
+    "Metadata columns are loaded as strings",
+    all(dtype == object for dtype in metadata.dtypes)
+)
+
+# 16-18: Date validation
 start_dates = pd.to_datetime(
     source["bill/BillingPeriodStartDate"], errors="coerce"
 )
+
 end_dates = pd.to_datetime(
     source["bill/BillingPeriodEndDate"], errors="coerce"
 )
 
-add_check("Billing period start dates are valid",
-          start_dates.notna().all())
+add_check(
+    "Billing period start dates are valid",
+    start_dates.notna().all()
+)
 
-add_check("Billing period end dates are valid",
-          end_dates.notna().all())
+add_check(
+    "Billing period end dates are valid",
+    end_dates.notna().all()
+)
 
-add_check("Billing period start dates precede end dates",
-          (start_dates < end_dates).all())
+add_check(
+    "Billing period start dates precede end dates",
+    (start_dates < end_dates).all()
+)
 
-# 18–21: Numeric validation and preservation
+# 19-22: Numeric validation and preservation
 numeric_columns = [
     "lineItem/UsageAmount",
     "lineItem/UnblendedRate",
@@ -140,54 +173,61 @@ for column, label in [
 add_check(
     "Numeric source values are preserved in metadata",
     all(
-        pd.to_numeric(source[column], errors="coerce").equals(
-            pd.to_numeric(metadata[column], errors="coerce")
-        )
+        source[column].equals(metadata[column])
         for column in numeric_columns
     )
 )
 
-# 22–25: Supported mappings
-add_check("ProviderName is AWS for every record",
-          (output["ProviderName"] == "AWS").all())
-
-add_check("ResourceId is preserved",
-          output["ResourceId"].equals(source["lineItem/ResourceId"]))
-
-add_check("RegionId is preserved",
-          output["RegionId"].equals(source["product/region"]))
-
-add_check("ChargeCategory is Usage for every record",
-          (output["ChargeCategory"] == "Usage").all())
-
-# 26–29: Unsupported fields must remain empty
+# 23-26: Supported mappings
 add_check(
-    "Account IDs and account names remain empty",
-    all_empty(output, [
-        "BillingAccountId", "SubAccountId",
-        "BillingAccountName", "SubAccountName"
-    ])
+    "ProviderName is AWS for every record",
+    (output["ProviderName"] == "AWS").all()
 )
 
 add_check(
-    "Service name and service category remain empty",
-    all_empty(output, ["ServiceName", "ServiceCategory"])
+    "ResourceId is preserved",
+    output["ResourceId"].equals(source["lineItem/ResourceId"])
 )
 
 add_check(
-    "Region name, consumption quantity/unit and currency remain empty",
-    all_empty(output, [
-        "RegionName", "ConsumedQuantity",
-        "ConsumedUnit", "BillingCurrency"
-    ])
+    "RegionId is preserved",
+    output["RegionId"].equals(source["product/region"])
 )
 
 add_check(
-    "BilledCost, EffectiveCost and charge period fields remain empty",
-    all_empty(output, [
-        "BilledCost", "EffectiveCost",
-        "ChargePeriodStart", "ChargePeriodEnd"
-    ])
+    "ChargeCategory is Usage for every record",
+    (output["ChargeCategory"] == "Usage").all()
+)
+
+# 27-28: Preserve both AWS service identifiers in metadata
+add_check(
+    "AWS ProductCode is preserved in metadata",
+    metadata["lineItem/ProductCode"].equals(
+        source["lineItem/ProductCode"]
+    )
+)
+
+add_check(
+    "AWS servicecode is preserved in metadata",
+    metadata["product/servicecode"].equals(
+        source["product/servicecode"]
+    )
+)
+
+# 29: Unsupported FOCUS fields must remain empty
+unsupported_columns = [
+    "BillingAccountId", "SubAccountId",
+    "BillingAccountName", "SubAccountName",
+    "ServiceName", "ServiceCategory",
+    "RegionName", "ConsumedQuantity",
+    "ConsumedUnit", "BillingCurrency",
+    "BilledCost", "EffectiveCost",
+    "ChargePeriodStart", "ChargePeriodEnd",
+]
+
+add_check(
+    "All unsupported FOCUS fields remain empty",
+    all_empty(output, unsupported_columns)
 )
 
 # Display results

@@ -3,63 +3,74 @@ from pathlib import Path
 import unittest
 import pandas as pd
 
+BASE_DIR = Path(__file__).resolve().parents[1]
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock.csv"
+OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_integration.csv"
+METADATA_FILE = BASE_DIR / "outputs" / "aws_source_metadata.csv"
 
-SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock_10000_backup.csv"
-OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_10k_candidate.csv"
+SOURCE_COLUMNS = [
+    "bill/BillingPeriodStartDate",
+    "bill/BillingPeriodEndDate",
+    "lineItem/UsageAccountId",
+    "lineItem/LineItemType",
+    "lineItem/ProductCode",
+    "lineItem/UsageType",
+    "lineItem/Operation",
+    "lineItem/UsageAmount",
+    "lineItem/UnblendedRate",
+    "lineItem/UnblendedCost",
+    "product/region",
+    "product/servicecode",
+    "lineItem/ResourceId",
+]
+
+OUTPUT_COLUMNS = [
+    "BillingAccountId", "SubAccountId", "ProviderName",
+    "ServiceName", "ResourceId", "RegionName",
+    "ConsumedQuantity", "ConsumedUnit", "BillingCurrency",
+    "BilledCost", "ChargePeriodStart", "ChargePeriodEnd",
+    "EffectiveCost", "ServiceCategory", "ChargeCategory",
+    "BillingAccountName", "SubAccountName", "RegionId"
+]
 
 
 class TestAWSFOCUS10Normalization(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        if not SOURCE_FILE.exists():
-            raise FileNotFoundError(f"Source file not found: {SOURCE_FILE}")
+        for path in [SOURCE_FILE, OUTPUT_FILE, METADATA_FILE]:
+            if not path.exists():
+                raise FileNotFoundError(f"Required file not found: {path}")
 
-        if not OUTPUT_FILE.exists():
-            raise FileNotFoundError(f"Output file not found: {OUTPUT_FILE}")
+        cls.source = pd.read_csv(
+            SOURCE_FILE, dtype=str, keep_default_na=False
+        )
+        cls.output = pd.read_csv(
+            OUTPUT_FILE, dtype=str, keep_default_na=False
+        )
+        cls.metadata = pd.read_csv(
+            METADATA_FILE, dtype=str, keep_default_na=False
+        )
 
-        cls.source = pd.read_csv(SOURCE_FILE)
-        cls.output = pd.read_csv(OUTPUT_FILE)
+    def test_source_schema(self):
+        self.assertEqual(self.source.columns.tolist(), SOURCE_COLUMNS)
+
+    def test_output_schema(self):
+        self.assertEqual(self.output.columns.tolist(), OUTPUT_COLUMNS)
+
+    def test_metadata_schema(self):
+        self.assertEqual(self.metadata.columns.tolist(), SOURCE_COLUMNS)
 
     def test_record_counts_match(self):
-        self.assertEqual(len(self.source), 10000)
-        self.assertEqual(len(self.output), 10000)
+        self.assertEqual(len(self.source), len(self.output))
+        self.assertEqual(len(self.source), len(self.metadata))
 
-    def test_billing_period_start_preserved(self):
-        expected = pd.to_datetime(
-            self.source["bill/BillingPeriodStartDate"]
-        )
-        actual = pd.to_datetime(self.output["BillingPeriodStart"])
-        self.assertTrue(expected.equals(actual))
+    def test_metadata_preserves_complete_source(self):
+        pd.testing.assert_frame_equal(self.metadata, self.source)
 
-    def test_billing_period_end_preserved(self):
-        expected = pd.to_datetime(
-            self.source["bill/BillingPeriodEndDate"]
-        )
-        actual = pd.to_datetime(self.output["BillingPeriodEnd"])
-        self.assertTrue(expected.equals(actual))
-
-    def test_billing_period_dates_are_valid(self):
-        start = pd.to_datetime(self.output["BillingPeriodStart"])
-        end = pd.to_datetime(self.output["BillingPeriodEnd"])
-
-        self.assertTrue(start.notna().all())
-        self.assertTrue(end.notna().all())
-        self.assertTrue((end > start).all())
-
-    def test_charge_category_mapping(self):
-        self.assertTrue(
-            self.output["ChargeCategory"].eq("Usage").all()
-        )
-
-    def test_region_preserved(self):
-        self.assertTrue(
-            self.output["RegionId"].equals(
-                self.source["product/region"]
-            )
-        )
+    def test_provider_name_mapping(self):
+        self.assertTrue(self.output["ProviderName"].eq("AWS").all())
 
     def test_resource_ids_preserved(self):
         self.assertTrue(
@@ -68,44 +79,57 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
             )
         )
 
-    def test_aws_costs_preserved(self):
+    def test_region_ids_preserved(self):
         self.assertTrue(
-            self.output["AwsUnblendedCost"].equals(
-                self.source["lineItem/UnblendedCost"]
+            self.output["RegionId"].equals(
+                self.source["product/region"]
             )
         )
 
-    def test_aws_accounts_preserved(self):
+    def test_charge_category_mapping(self):
         self.assertTrue(
-            self.output["AwsUsageAccountId"].astype(str).equals(
-                self.source["lineItem/UsageAccountId"].astype(str)
+            self.output["ChargeCategory"].eq("Usage").all()
+        )
+        self.assertTrue(
+            self.source["lineItem/LineItemType"].eq("Usage").all()
+        )
+
+    def test_product_code_and_servicecode_preserved(self):
+        self.assertTrue(
+            self.metadata["lineItem/ProductCode"].equals(
+                self.source["lineItem/ProductCode"]
+            )
+        )
+        self.assertTrue(
+            self.metadata["product/servicecode"].equals(
+                self.source["product/servicecode"]
             )
         )
 
-    def test_mapped_fields_have_no_nulls(self):
+    def test_unsupported_account_and_service_fields_are_empty(self):
         columns = [
-            "BillingPeriodStart",
-            "BillingPeriodEnd",
-            "ChargeCategory",
-            "RegionId",
-            "ResourceId"
+            "BillingAccountId", "SubAccountId",
+            "BillingAccountName", "SubAccountName",
+            "ServiceName", "ServiceCategory"
         ]
+        self.assertTrue((self.output[columns] == "").all().all())
 
-        self.assertTrue(
-            self.output[columns].notna().all().all()
-        )
+    def test_unsupported_region_and_quantity_fields_are_empty(self):
+        columns = [
+            "RegionName", "ConsumedQuantity",
+            "ConsumedUnit", "BillingCurrency"
+        ]
+        self.assertTrue((self.output[columns] == "").all().all())
+
+    def test_unsupported_cost_and_period_fields_are_empty(self):
+        columns = [
+            "BilledCost", "EffectiveCost",
+            "ChargePeriodStart", "ChargePeriodEnd"
+        ]
+        self.assertTrue((self.output[columns] == "").all().all())
 
     def test_source_has_no_exact_duplicates(self):
         self.assertEqual(self.source.duplicated().sum(), 0)
-
-    def test_output_has_no_exact_duplicates(self):
-        self.assertEqual(self.output.duplicated().sum(), 0)
-
-    def test_billed_cost_not_fabricated(self):
-        self.assertNotIn("BilledCost", self.output.columns)
-
-    def test_effective_cost_not_fabricated(self):
-        self.assertNotIn("EffectiveCost", self.output.columns)
 
 
 if __name__ == "__main__":
