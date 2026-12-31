@@ -13,7 +13,7 @@ from focus_schema_contract import (
     COST_COLUMNS,
     EXPECTED_PROVIDER_COUNTS,
     SCHEMA_VERSION,
-    STAGING_STAGING_REQUIRED_COLUMNS,
+    STAGING_REQUIRED_COLUMNS,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -45,9 +45,9 @@ def validate_schema(aws, azure):
     if list(aws.columns) != COMMON_COLUMNS:
         raise ValueError(
             "Normalized staging schema does not match the approved 18-column "
-            f"contract. Expected {EXPECTED_COLUMNS}; received {list(aws.columns)}"
+            f"contract. Expected {COMMON_COLUMNS}; received {list(aws.columns)}"
         )
-    missing = [column for column in REQUIRED_COLUMNS if column not in aws.columns]
+    missing = [column for column in STAGING_REQUIRED_COLUMNS if column not in aws.columns]
     if missing:
         raise ValueError(f"Required staging columns missing: {missing}")
     print(f"Common schema {SCHEMA_VERSION} ({len(COMMON_COLUMNS)} columns): PASSED")
