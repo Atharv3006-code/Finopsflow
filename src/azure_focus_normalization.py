@@ -84,8 +84,8 @@ def main():
 
     con = duckdb.connect(database=":memory:")
     try:
-        source_sql_path = str(source).replace("\\\\", "/").replace("'", "''")
-        output_sql_path = str(output).replace("\\\\", "/").replace("'", "''")
+        source_sql_path = str(source).replace("\\", "/").replace("'", "''")
+        output_sql_path = str(output).replace("\\", "/").replace("'", "''")
 
         con.execute(f"""
             CREATE TEMP VIEW azure_source AS
