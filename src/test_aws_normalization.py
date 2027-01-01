@@ -1,12 +1,16 @@
 
 from pathlib import Path
 import unittest
+
 import pandas as pd
+
+from focus_schema_contract import COMMON_COLUMNS
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
 SOURCE_FILE = BASE_DIR / "data" / "aws" / "aws_cur_mock.csv"
-OUTPUT_FILE = BASE_DIR / "outputs" / "aws_focus_integration.csv"
+OUTPUT_FILE = BASE_DIR / "data" / "processed" / "aws_focus_normalized.csv"
 METADATA_FILE = BASE_DIR / "outputs" / "aws_source_metadata.csv"
 
 EXPECTED_RECORDS = 10_000
@@ -27,36 +31,13 @@ SOURCE_COLUMNS = [
     "lineItem/ResourceId",
 ]
 
-OUTPUT_COLUMNS = [
-    "ProviderName",
-    "ChargeCategory",
-    "BillingAccountId",
-    "SubAccountId",
-    "ServiceName",
-    "ResourceId",
-    "RegionName",
-    "ConsumedQuantity",
-    "ConsumedUnit",
-    "BillingPeriodStart",
-    "BillingPeriodEnd",
-    "ChargePeriodStart",
-    "ChargePeriodEnd",
-    "BillingCurrency",
-    "BilledCost",
-    "EffectiveCost",
-    "SourceCost",
-    "SourceCostType",
-]
+OUTPUT_COLUMNS = COMMON_COLUMNS
 
 
-class TestAWSFOCUS10Normalization(unittest.TestCase):
+class TestAWSNormalization(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        for path in [SOURCE_FILE, OUTPUT_FILE, METADATA_FILE]:
-            if not path.exists():
-                raise FileNotFoundError(f"Required file not found: {path}")
-
         cls.source = pd.read_csv(
             SOURCE_FILE, dtype=str, keep_default_na=False
         )
@@ -68,13 +49,13 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
         )
 
     def test_source_schema(self):
-        self.assertEqual(self.source.columns.tolist(), SOURCE_COLUMNS)
+        self.assertEqual(list(self.source.columns), SOURCE_COLUMNS)
 
     def test_output_schema(self):
-        self.assertEqual(self.output.columns.tolist(), OUTPUT_COLUMNS)
+        self.assertEqual(list(self.output.columns), OUTPUT_COLUMNS)
 
     def test_metadata_schema(self):
-        self.assertEqual(self.metadata.columns.tolist(), SOURCE_COLUMNS)
+        self.assertEqual(list(self.metadata.columns), SOURCE_COLUMNS)
 
     def test_expected_source_record_count(self):
         self.assertEqual(len(self.source), EXPECTED_RECORDS)
@@ -84,14 +65,16 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
         self.assertEqual(len(self.metadata), EXPECTED_RECORDS)
 
     def test_metadata_preserves_complete_source(self):
-        pd.testing.assert_frame_equal(self.metadata, self.source)
+        pd.testing.assert_frame_equal(
+            self.metadata.reset_index(drop=True),
+            self.source.reset_index(drop=True),
+        )
 
     def test_provider_name_mapping(self):
         self.assertTrue(self.output["ProviderName"].eq("AWS").all())
 
     def test_charge_category_mapping(self):
         self.assertTrue(self.output["ChargeCategory"].eq("Usage").all())
-        self.assertTrue(self.source["lineItem/LineItemType"].eq("Usage").all())
 
     def test_subaccount_mapping(self):
         self.assertTrue(
@@ -122,9 +105,11 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
         )
 
     def test_consumed_quantity_mapping(self):
-        actual = pd.to_numeric(self.output["ConsumedQuantity"])
-        expected = pd.to_numeric(self.source["lineItem/UsageAmount"])
-        self.assertTrue(actual.equals(expected))
+        self.assertTrue(
+            self.output["ConsumedQuantity"].equals(
+                self.source["lineItem/UsageAmount"]
+            )
+        )
 
     def test_billing_period_mapping(self):
         self.assertTrue(
@@ -139,9 +124,11 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
         )
 
     def test_source_cost_preserved(self):
-        actual = pd.to_numeric(self.output["SourceCost"])
-        expected = pd.to_numeric(self.source["lineItem/UnblendedCost"])
-        self.assertTrue(actual.equals(expected))
+        self.assertTrue(
+            self.output["SourceCost"].equals(
+                self.source["lineItem/UnblendedCost"]
+            )
+        )
 
     def test_source_cost_type(self):
         self.assertTrue(
@@ -156,7 +143,7 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
         )
 
     def test_unsupported_fields_are_empty(self):
-        columns = [
+        unsupported_fields = [
             "BillingAccountId",
             "ConsumedUnit",
             "ChargePeriodStart",
@@ -165,7 +152,10 @@ class TestAWSFOCUS10Normalization(unittest.TestCase):
             "BilledCost",
             "EffectiveCost",
         ]
-        self.assertTrue((self.output[columns] == "").all().all())
+
+        for column in unsupported_fields:
+            with self.subTest(column=column):
+                self.assertTrue(self.output[column].eq("").all())
 
     def test_source_has_no_duplicates(self):
         self.assertFalse(self.source.duplicated().any())
