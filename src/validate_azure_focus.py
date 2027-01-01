@@ -33,6 +33,16 @@ def sql_path(path: Path) -> str:
     return str(path.resolve()).replace("\\", "/").replace("'", "''")
 
 
+def project_relative_path(path: Path, project_root: Path) -> str:
+    """Return a stable project-relative path for JSON evidence."""
+    try:
+        return path.resolve().relative_to(project_root.resolve()).as_posix()
+    except ValueError as exc:
+        raise ValueError(
+            f"Validation input must be inside the project root: {path}"
+        ) from exc
+
+
 def fetch_dicts(cursor: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
     columns = [item[0] for item in cursor.description]
     return [dict(zip(columns, row)) for row in cursor.fetchall()]
@@ -80,6 +90,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    project_root = Path(__file__).resolve().parents[1]
     source_csv = args.source_csv.resolve()
     parquet_file = args.normalized_parquet.resolve()
 
@@ -101,8 +112,8 @@ def main() -> int:
     con = duckdb.connect(database=":memory:")
     report: dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_csv": str(source_csv),
-        "normalized_parquet": str(parquet_file),
+        "source_csv": project_relative_path(source_csv, project_root),
+        "normalized_parquet": project_relative_path(parquet_file, project_root),
         "database_mode": "in-memory (shared database untouched)",
         "checks": {},
         "results": {},
