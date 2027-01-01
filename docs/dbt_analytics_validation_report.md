@@ -76,5 +76,5 @@ The latest complete dbt build and separate test run completed successfully. All 
 - AWS UnblendedCost: matches source total.
 - AWS EffectiveCost: NULL.
 - AWS row count validation: included.
-- Fresh execution evidence: `docs\evidence\dbt_week2_final_20270101_133145.log`
+- Fresh execution evidence: `docs\evidence\dbt_week2_final_20270101_133145.txt`
 
