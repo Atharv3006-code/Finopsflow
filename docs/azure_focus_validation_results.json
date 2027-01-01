@@ -1,7 +1,7 @@
 {
   "executed_at_utc": "2026-12-31T14:16:32.618444+00:00",
-  "source_file": "C:\\Users\\91960\\OneDrive\\Desktop\\DA\\Finopsflow\\data\\raw\\azure_billing_1m.csv",
-  "output_file": "C:\\Users\\91960\\OneDrive\\Desktop\\DA\\Finopsflow\\data\\processed\\azure_focus_normalized.parquet",
+  "source_file": "data/raw/azure_billing_1m.csv",
+  "output_file": "data/processed/azure_focus_normalized.parquet",
   "database_mode": "in-memory (shared database untouched)",
   "source_rows": 1000000,
   "normalized_rows": 1000000,
