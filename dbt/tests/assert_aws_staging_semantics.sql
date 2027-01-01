@@ -1,24 +1,64 @@
--- Verify AWS staging preserves source row count and cost totals,
--- and does not invent charge dates or usage units.
+﻿-- Verify AWS staging preserves source row count and cost totals.
+-- AWS BilledCost and EffectiveCost are intentionally NULL.
+-- UnblendedCost is preserved as a separate AWS-specific measure.
 
-with checks as (
+with source_totals as (
+    select
+        count(*) as source_row_count,
+        sum(try_cast("lineItem/UnblendedCost" as double))
+            as source_unblended_cost
+    from {{ source('finopsflow', 'aws_billing') }}
+),
+
+staging_totals as (
+    select
+        count(*) as staging_row_count,
+        sum(UnblendedCost) as staging_unblended_cost,
+        count(*) filter (where BilledCost is not null)
+            as billed_cost_nonnull,
+        count(*) filter (where EffectiveCost is not null)
+            as effective_cost_nonnull
+    from {{ ref('stg_aws_billing') }}
+),
+
+checks as (
 
     select 'AWS row count mismatch' as issue
-    where
-        (select count(*) from {{ ref('stg_aws_billing') }})
-        <>
-        (select count(*) from {{ source('finopsflow', 'aws_billing') }})
+    from source_totals, staging_totals
+    where source_row_count <> staging_row_count
 
     union all
 
-    select 'AWS BilledCost does not match UnblendedCost'
+    select 'AWS BilledCost must remain NULL'
+    from staging_totals
+    where billed_cost_nonnull > 0
+
+    union all
+
+    select 'AWS EffectiveCost must remain NULL'
+    from staging_totals
+    where effective_cost_nonnull > 0
+
+    union all
+
+    select 'AWS UnblendedCost does not match source total'
+    from source_totals, staging_totals
     where
-        abs(
-            (select sum(BilledCost) from {{ ref('stg_aws_billing') }})
-            -
-            (select sum(cast("lineItem/UnblendedCost" as double))
-             from {{ source('finopsflow', 'aws_billing') }})
-        ) > 0.000001
+        (
+            source_unblended_cost is null
+            and staging_unblended_cost is not null
+        )
+        or (
+            source_unblended_cost is not null
+            and staging_unblended_cost is null
+        )
+        or (
+            source_unblended_cost is not null
+            and staging_unblended_cost is not null
+            and abs(
+                source_unblended_cost - staging_unblended_cost
+            ) > 0.000001
+        )
 
     union all
 

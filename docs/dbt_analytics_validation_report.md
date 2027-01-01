@@ -1,11 +1,11 @@
-# dbt Analytics Validation Report
+﻿# dbt Analytics Validation Report
 
 ## 1. Scope
 Validated the FinOpsFlow dbt staging, intermediate, and mart models using dbt Core and the DuckDB adapter.
 
 ## 2. Analytics Models
 - Staging: FOCUS, AWS, Azure, and generated Azure billing models.
-- Intermediate: int_billing_union combines all four staging models using an explicit 16-column projection and UNION ALL.
+- Intermediate: int_billing_union combines all four staging models using an explicit 17-column projection and UNION ALL.
 - Marts:
   - mart_daily_cost: Aggregates billing records by date, provider, and currency.
   - mart_account_cost: Aggregates billing records by account, provider, and currency.
@@ -63,3 +63,18 @@ These files are local and ignored by Git. They must be provisioned separately at
 
 ## 7. Conclusion
 The latest complete dbt build and separate test run completed successfully. All 8 models were built and all 20 data tests passed against the local DuckDB development database.
+
+
+## Final Week 2 Verification
+
+- Execution date: 2027-01-01 13:32:07
+- Command: `dbt build --project-dir dbt`
+- Build result: SUCCESS
+- Execution summary: PASS=28 WARN=0 ERROR=0 SKIP=0
+- Intermediate union projection: 17 columns.
+- AWS BilledCost: NULL.
+- AWS UnblendedCost: matches source total.
+- AWS EffectiveCost: NULL.
+- AWS row count validation: included.
+- Fresh execution evidence: `docs\evidence\dbt_week2_final_20270101_133145.log`
+
