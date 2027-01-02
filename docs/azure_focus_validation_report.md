@@ -1,4 +1,4 @@
-# Azure FOCUS Normalization – Validation Report
+# Azure FOCUS Normalization – Final Validation Report
 
 **Team:** 58  
 **Contributor:** Vishnu  
@@ -7,66 +7,82 @@
 
 ## 1. Objective
 
-To normalize Azure billing data into a FOCUS-compatible structure and validate data quality, schema consistency, and financial fields.
+Validate the Azure-specific normalized Parquet output against the source CSV. This report reflects the latest validation run generated on 1 January 2027. It describes the fields actually supplied by the Azure source and does not imply that unavailable fields have been generated.
 
-## 2. Dataset Details
+## 2. Dataset and output details
 
-- Total records: 1,000,000
-- Total columns: 13
-- Cloud provider: Microsoft Azure
-- Unique regions: 10
-- Dataset type: Synthetic mock billing data
+- Source records: 1,000,000
+- Normalized Parquet records: 1,000,000
+- Azure output columns: 12
+- Provider: Microsoft
+- Billing currency: USD (1,000,000 records)
+- Dataset type: synthetic mock billing data
+- Validation database: in-memory DuckDB; the shared project database was not modified.
 
-## 3. Normalization Fields
+### Actual Azure output schema (12 columns)
 
-- BillingAccountId
-- SubAccountId
-- ProviderName
-- ServiceName
-- ResourceId
-- RegionId
-- ConsumedQuantity
-- ConsumedUnit
-- BillingCurrency
-- BilledCost
-- EffectiveCost
-- ChargePeriodStart
-- ChargePeriodEnd
+| # | Output column |
+|---:|---|
+| 1 | BillingAccountId |
+| 2 | SubAccountId |
+| 3 | ProviderName |
+| 4 | ServiceName |
+| 5 | ResourceId |
+| 6 | RegionName |
+| 7 | ConsumedQuantity |
+| 8 | ConsumedUnit |
+| 9 | BillingCurrency |
+| 10 | BilledCost |
+| 11 | ChargePeriodStart |
+| 12 | ChargePeriodEnd |
 
-## 4. Validation Results
+## 3. Relationship to the shared 18-column integration schema
 
-| Test | Result |
-|---|---:|
-| Row count | 1,000,000 |
-| Schema validation | PASS |
-| Missing required columns | 0 |
-| NULL values | 0 |
-| Duplicate records | 0 |
-| Provider validation | PASS |
-| Numeric validation | PASS |
-| Date validation | PASS |
-| Region validation | PASS |
+The shared integration schema contains 18 columns and is the common downstream contract. The Azure normalization artifact currently supplies the 12 source-supported columns listed above; it is a provider-specific subset, not a completed 18-column row.
 
-## 5. Financial Summary
+The remaining integration-schema fields are not emitted or claimed as populated by this Azure output. In particular:
 
-- Total EffectiveCost: 4,463,133.0793
-- Average EffectiveCost: 4.4631
-- Minimum EffectiveCost: 0.0472
-- Maximum EffectiveCost: 66.8416
-- Negative cost records: 0
+- `EffectiveCost` is not supplied by the Azure source and is not synthesized.
+- `BillingPeriodStart` and `BillingPeriodEnd` are not supplied and are not synthesized.
+- The source `Region` value is mapped to `RegionName`; it is not represented as a canonical `RegionId`.
+- `BilledCost` and `BillingCurrency` are preserved from the source.
 
-Amounts are expressed in the source billing currency.
+Any completion of the shared 18-column contract must be handled by a separately defined, evidence-based integration rule. Missing Azure values must not be fabricated merely to fill the schema.
 
-## 6. Region Validation
+## 4. Latest validation results
 
-Successfully identified 10 Azure regions, including East US, Central US, Southeast Asia, Australia East, Central India, UK South, West US, West Europe, and North Europe.
+The latest validation run generated on **2027-01-01** recorded **7 checks**. All 7 passed.
 
-## 7. Conclusion
+| Validation check | Result |
+|---|---|
+| Source vs normalized row count | PASS |
+| Source vs normalized BilledCost total | PASS |
+| No exact duplicate extra rows in normalized Parquet | PASS |
+| No invalid charge-period rows | PASS |
+| Required mapped fields have no NULLs | PASS |
+| Unavailable/forbidden fields absent | PASS |
+| Expected 12 output columns present | PASS |
 
-Azure FOCUS normalization validation completed successfully.
+### Key quality evidence
 
-All eight automated validation checks passed. One million records were validated with no missing required fields, NULL values, duplicate records, invalid numeric values, or invalid date ranges.
+- Source and normalized row counts: **1,000,000 each**
+- Normalized rows in Parquet: **1,000,000**
+- Source BilledCost total: **4,463,133.0793000000 USD**
+- Normalized BilledCost total: **4,463,133.0793000000 USD**
+- Source-to-normalized BilledCost difference: **0**
+- Source duplicate extra rows: **0**
+- Normalized duplicate extra rows: **0**
+- Required mapped-field NULL counts: **0**
+- Invalid charge-period rows: **0**
+- Forbidden fields found: **none**
+- Overall validation: **PASS**
 
-**Overall Validation Status: PASS**
+The validator compares source and normalized row counts and BilledCost totals, checks exact duplicates in the normalized Parquet output, verifies required-field null counts and charge-period ordering, and confirms the expected columns and absence of unavailable fields.
 
-Detailed machine-readable results are available in `docs/azure_focus_validation_results.json`.
+## 5. Conclusion
+
+The Azure-specific 12-column output passed all 7 checks recorded by the latest validator run. Source row count and BilledCost total were preserved through normalization. The output does not claim to populate the full 18-column integration schema, and unavailable fields remain absent rather than being fabricated.
+
+**Latest recorded validation status: PASS**
+
+Detailed machine-readable evidence: `docs/azure_focus_validation_results.json`.
